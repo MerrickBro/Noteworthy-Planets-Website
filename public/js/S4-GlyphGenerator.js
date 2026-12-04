@@ -60,6 +60,7 @@ let cycleGlyph = (index) => {
     let address = currentAddress.padEnd(12, "0").split("");
     address[index] = glyphIDs[(glyphIDs.indexOf(address[index]) + 1) % 16];
     showAddress(address.join(""));
+    pop(glyphGrid.children[index].firstChild);
 };
 
 // -= Animate =-
@@ -71,6 +72,7 @@ let rollAddress = () => {
         if (rolls >= 8) {
             clearInterval(roll);
             showAddress(finalAddress);
+            land(glyphGrid.querySelectorAll("img"));
             return;
         }
         showAddress(generateAddress());
@@ -96,6 +98,7 @@ copyButton.addEventListener("click", async () => {
     } catch {
         copyButton.textContent = "Failed";
     }
+    pop(copyButton);
     setTimeout(() => copyButton.textContent = "Copy", 1500);
 });
 

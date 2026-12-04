@@ -51,7 +51,7 @@ let isScreen = (id) => document.getElementById(id).classList.contains("active");
 
 
 // --== Render ==--
-let showPlanet = (index) => {
+let showPlanet = (index, direction = 0) => {
     let total = Data.planets.length;
     let empty = total === 0;
 
@@ -99,6 +99,7 @@ let showPlanet = (index) => {
     fillGlyphs(document.getElementById("S6-Glyphs"), planet.glyphs);
 
     document.querySelectorAll(".PlanetCounter").forEach(c => c.textContent = counter);
+    if (direction && total > 1) animatePlanetChange(direction);
 };
 
 // -= Open By Id =-
@@ -110,14 +111,14 @@ let openPlanet = (id) => {
 
 
 // --== Events ==--
-document.querySelectorAll(".PlanetPrev").forEach(b => b.addEventListener("click", () => showPlanet(currentPlanet - 1)));
-document.querySelectorAll(".PlanetNext").forEach(b => b.addEventListener("click", () => showPlanet(currentPlanet + 1)));
+document.querySelectorAll(".PlanetPrev").forEach(b => b.addEventListener("click", () => showPlanet(currentPlanet - 1, -1)));
+document.querySelectorAll(".PlanetNext").forEach(b => b.addEventListener("click", () => showPlanet(currentPlanet + 1, 1)));
 
 document.addEventListener("keydown", (e) => {
     if (!isScreen("S5") && !isScreen("S6")) return;
     if (e.target.matches("input, textarea, select")) return;
-    if (e.key === "ArrowLeft") showPlanet(currentPlanet - 1);
-    if (e.key === "ArrowRight") showPlanet(currentPlanet + 1);
+    if (e.key === "ArrowLeft") showPlanet(currentPlanet - 1, -1);
+    if (e.key === "ArrowRight") showPlanet(currentPlanet + 1, 1);
     if (e.key === "Home") switchScreen("S2");
 });
 
@@ -129,7 +130,7 @@ document.addEventListener("keydown", (e) => {
         let distance = e.changedTouches[0].clientX - touchStartX;
         touchStartX = null;
         if (Math.abs(distance) < 60) return;
-        showPlanet(currentPlanet + (distance < 0 ? 1 : -1));
+        showPlanet(currentPlanet + (distance < 0 ? 1 : -1), distance < 0 ? 1 : -1);
     });
 });
 
@@ -141,6 +142,7 @@ document.getElementById("S6-Copy").addEventListener("click", async (e) => {
     } catch {
         button.textContent = "Failed";
     }
+    pop(button);
     setTimeout(() => button.textContent = "Copy", 1500);
 });
 

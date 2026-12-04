@@ -265,6 +265,12 @@
     50% { border-color: #b0e0ff33; }
 }
 
+@media (prefers-reduced-motion: reduce) {
+    .S8-Next {
+        animation: none;
+    }
+}
+
 #S8-GlyphPad {
     display: grid;
     grid-template-columns: repeat(8, 1fr);
