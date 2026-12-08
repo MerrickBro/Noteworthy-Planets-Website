@@ -201,3 +201,43 @@
         font-size: 18px;
     }
 }
+
+/* --== Likes ==-- */
+.LikeButton svg {
+    fill: none;
+    transition: fill 0.2s, color 0.2s;
+}
+
+.LikeButton.LikeOn {
+    color: #ffd75e;
+}
+
+.LikeButton.LikeOn svg {
+    fill: currentColor;
+}
+
+.LikeCount {
+    font-size: 13px;
+    line-height: 1;
+}
+
+.PlanetIconButton.LikeButton {
+    gap: 1px;
+    align-content: center;
+}
+
+.PlanetIconButton.LikeButton svg {
+    width: 20px;
+    height: 20px;
+}
+
+#S6-Header .LikeButton {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 6px;
+}
+
+#S6-Header .LikeCount {
+    font-size: 16px;
+}

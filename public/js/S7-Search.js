@@ -45,7 +45,9 @@ let matchesSearch = (planet) => {
 
     if (searchGalaxy.value && planet.galaxy !== searchGalaxy.value) return false;
 
-    if (searchFeature.value) {
+    if (searchFeature.value === "favorites") {
+        if (!isLiked(planet.id)) return false;
+    } else if (searchFeature.value) {
         let [fields, value] = searchFeature.value.split("|");
         if (!fields.split(",").some(f => planet[f] === value)) return false;
     }
@@ -60,6 +62,7 @@ let renderResults = () => {
     let results = Data.planets.filter(matchesSearch);
     if (searchSort.value === "new") results.reverse();
     if (searchSort.value === "name") results.sort((a, b) => a.name.localeCompare(b.name));
+    if (searchSort.value === "popular") results.sort((a, b) => (b.likes ?? 0) - (a.likes ?? 0) || b.id - a.id);
 
     resultList.innerHTML = "";
     document.getElementById("S7-Count").textContent = Data.loaded
@@ -70,13 +73,17 @@ let renderResults = () => {
         let item = document.createElement("li");
         let button = document.createElement("button");
         button.className = "S7-Result";
-        button.innerHTML = `<img alt="" loading="lazy"><span class="S7-ResultText"><b></b><span></span><span class="PlanetMuted"></span></span>`;
+        button.innerHTML = `<img alt="" loading="lazy"><span class="S7-ResultText"><b></b><span></span><span class="PlanetMuted"></span></span><span class="S7-Likes"></span>`;
         let thumb = button.querySelector("img");
         thumb.onerror = () => thumb.style.visibility = "hidden";
         thumb.src = planet.image;
         button.querySelector("b").textContent = planet.name;
         button.querySelector(".S7-ResultText > span").textContent = planet.star_system + " - " + planet.galaxy;
         button.querySelector(".PlanetMuted").textContent = planetDescription(planet) + " - by " + planet.poster;
+        let likes = button.querySelector(".S7-Likes");
+        likes.textContent = planet.likes ?? 0;
+        likes.classList.toggle("LikeOn", isLiked(planet.id));
+        likes.title = (planet.likes ?? 0) + ((planet.likes ?? 0) === 1 ? " favorite" : " favorites");
         button.addEventListener("click", () => openPlanet(planet.id));
         item.appendChild(button);
         resultList.appendChild(item);
@@ -110,6 +117,7 @@ let renderLeaderboard = () => {
 
 // --== Init ==--
 fillSearchDropdowns();
+onLikesChange(renderResults);
 onDataChange(() => {
     renderResults();
     renderLeaderboard();
