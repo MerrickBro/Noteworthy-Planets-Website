@@ -36,12 +36,23 @@ function swapScreen(id) {
     screen.classList.add("active");
 }
 
+// -= Move Focus =-
+let focusScreen = (screen) => {
+    let target = screen.querySelector("h1, h2, [role=heading]") ?? screen;
+    if (!target.hasAttribute("tabindex")) target.setAttribute("tabindex", "-1");
+    target.focus({ preventScroll: true });
+};
+
 // -= Switch With Transition =-
 function switchScreen(id) {
     let current = document.querySelector(".active");
     if (!document.getElementById(id) || current?.id === id) return;
-    if (!canMove()) return swapScreen(id);
+    if (!canMove()) {
+        swapScreen(id);
+        return focusScreen(document.getElementById(id));
+    }
     animateScreen(id);
+    screenTimeline?.eventCallback("onComplete", () => focusScreen(document.getElementById(id)));
 }
 
 const tracks = [
@@ -113,13 +124,24 @@ let playNextTrack = () => {
 
 audio.addEventListener("ended", playNextTrack);
 
-window.addEventListener("click", () => {
+let startApp = () => {
+    window.removeEventListener("click", startApp);
+    window.removeEventListener("keydown", startOnKey);
     if (audio.paused) {
         let randomIndex = Math.floor(Math.random() * tracks.length);
         playTrack(randomIndex);
     }
     if (SharedPlanetId) Data.ready.then(() => openPlanet(SharedPlanetId));
     else switchScreen("S2");
-}, { once: true });
+};
+
+let startOnKey = (e) => {
+    if (e.key === "Tab" || e.altKey || e.ctrlKey || e.metaKey) return;
+    e.preventDefault();
+    startApp();
+};
+
+window.addEventListener("click", startApp);
+window.addEventListener("keydown", startOnKey);
 
 document.getElementById("S1-LoadingText").textContent = "Ready.";

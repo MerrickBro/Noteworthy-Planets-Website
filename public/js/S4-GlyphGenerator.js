@@ -64,8 +64,16 @@ let cycleGlyph = (index) => {
 };
 
 // -= Animate =-
+let announceAddress = () => {
+    document.getElementById("S4-Status").textContent = "New address " + formatAddress(currentAddress);
+};
+
 let rollAddress = () => {
     let finalAddress = generateAddress();
+    if (!canMove()) {
+        showAddress(finalAddress);
+        return announceAddress();
+    }
     let rolls = 0;
     let roll = setInterval(() => {
         rolls++;
@@ -73,6 +81,7 @@ let rollAddress = () => {
             clearInterval(roll);
             showAddress(finalAddress);
             land(glyphGrid.querySelectorAll("img"));
+            announceAddress();
             return;
         }
         showAddress(generateAddress());
@@ -104,7 +113,8 @@ copyButton.addEventListener("click", async () => {
 
 document.addEventListener("keydown", (e) => {
     let onS4 = document.getElementById("S4").classList.contains("active");
-    if (onS4 && e.key === " " && document.activeElement !== codeInput) {
+    let typing = document.activeElement?.matches("button, input, select, textarea, a");
+    if (onS4 && e.key === " " && !typing) {
         e.preventDefault();
         rollAddress();
     }
