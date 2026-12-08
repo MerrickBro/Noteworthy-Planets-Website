@@ -85,6 +85,28 @@ let readBody = async (request) => {
     }
 };
 
+// -= Week =-
+let weekStart = (date = new Date()) => {
+    let day = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()));
+    day.setUTCDate(day.getUTCDate() - ((day.getUTCDay() + 6) % 7));
+    return day;
+};
+
+let weekKey = (day) => day.toISOString().slice(0, 10);
+
+let parseWeek = (value) => {
+    if (!value) return weekKey(weekStart());
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
+    let date = new Date(value + "T00:00:00Z");
+    return isNaN(date) ? null : weekKey(weekStart(date));
+};
+
+let autoPickIndex = (key, count) => {
+    let hash = 0;
+    for (let c of key) hash = (hash * 31 + c.charCodeAt(0)) >>> 0;
+    return hash % count;
+};
+
 // -= Validate Planet =-
 let validatePlanet = (body) => {
     let planet = {};
@@ -143,6 +165,62 @@ let listPosters = async (env) => {
         "SELECT poster AS name, COUNT(*) AS count FROM planets WHERE hidden = 0 GROUP BY poster ORDER BY count DESC, MIN(id)"
     ).all();
     return json({ posters: results });
+};
+
+// -= Planet Of The Week =-
+let getFeatured = async (env) => {
+    let start = weekStart();
+    let end = new Date(start);
+    end.setUTCDate(end.getUTCDate() + 7);
+    let week = weekKey(start);
+    let info = { week_start: week, week_end: weekKey(end) };
+
+    let picked = null;
+    try {
+        picked = await env.DB.prepare(
+            `SELECT ${PLANET_COLUMNS} FROM planets WHERE hidden = 0 AND id = (SELECT planet_id FROM featured WHERE week = ?)`
+        ).bind(week).first();
+    } catch (e) {
+        console.error(e);
+    }
+    if (picked) return json({ planet: picked, source: "admin", ...info });
+
+    let { results } = await env.DB.prepare(
+        `SELECT ${PLANET_COLUMNS} FROM planets WHERE hidden = 0 ORDER BY id`
+    ).all();
+    if (!results.length) return json({ planet: null, source: "none", ...info });
+    return json({ planet: results[autoPickIndex(week, results.length)], source: "auto", ...info });
+};
+
+let setFeatured = async (request, env) => {
+    if (!isAdmin(request, env)) return fail("Not allowed", 403);
+
+    let body;
+    try {
+        body = await request.json();
+    } catch {
+        return fail("Invalid request");
+    }
+
+    let id = Number(body.planet_id);
+    let week = parseWeek(body.week ? String(body.week) : "");
+    if (!week) return fail("Week must look like 2026-12-07");
+
+    let planet = await env.DB.prepare("SELECT id FROM planets WHERE id = ? AND hidden = 0").bind(id).first();
+    if (!planet) return fail("Planet not found", 404);
+
+    await env.DB.prepare(
+        "INSERT INTO featured (week, planet_id) VALUES (?, ?) ON CONFLICT (week) DO UPDATE SET planet_id = excluded.planet_id, created_at = datetime('now')"
+    ).bind(week, id).run();
+    return json({ ok: true, week, planet_id: id });
+};
+
+let clearFeatured = async (request, env) => {
+    if (!isAdmin(request, env)) return fail("Not allowed", 403);
+    let week = parseWeek(new URL(request.url).searchParams.get("week"));
+    if (!week) return fail("Week must look like 2026-12-07");
+    await env.DB.prepare("DELETE FROM featured WHERE week = ?").bind(week).run();
+    return json({ ok: true, week });
 };
 
 // -= Me =-
@@ -334,6 +412,9 @@ let handleApi = async (request, env, path) => {
     if (path === "/api/planets" && method === "GET") return listPlanets(env);
     if (path === "/api/planets" && method === "POST") return createPlanet(request, env);
     if (path === "/api/posters" && method === "GET") return listPosters(env);
+    if (path === "/api/featured" && method === "GET") return getFeatured(env);
+    if (path === "/api/featured" && method === "PUT") return setFeatured(request, env);
+    if (path === "/api/featured" && method === "DELETE") return clearFeatured(request, env);
     if (path === "/api/me" && method === "GET") return getMe(request, env);
     if (planetMatch && method === "GET") return getPlanet(env, Number(planetMatch[1]));
     if (planetMatch && method === "DELETE") return hidePlanet(request, env, Number(planetMatch[1]));
