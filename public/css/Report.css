@@ -1,0 +1,68 @@
+/* --== Report Popup ==-- */
+#P4-Fields {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+#P4-Fields[hidden] {
+    display: none;
+}
+
+#P4-SignedOut p {
+    margin: 0 0 10px;
+}
+
+.P4-Field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 18px;
+}
+
+.P4-Field select,
+.P4-Field textarea {
+    padding: 8px;
+    font-family: 'NMSFuturaProBook', sans-serif;
+    resize: vertical;
+}
+
+#P4-Status {
+    min-height: 1.2em;
+    margin: 0;
+    color: #b0e0ff;
+}
+
+#P4-Send {
+    align-self: flex-end;
+}
+
+#P4-Send:disabled {
+    opacity: 0.5;
+}
+
+/* --== Report Buttons ==-- */
+.ReportLink {
+    align-self: center;
+    padding: 4px 10px;
+    color: #ffffffaa;
+    background: transparent;
+    border: 0;
+    font-size: 15px;
+    text-decoration: underline;
+}
+
+.ReportLink:hover {
+    color: white;
+}
+
+/* --== Admin Link ==-- */
+#S8-AdminLink {
+    display: inline-flex;
+    align-items: center;
+    text-decoration: none;
+}
+
+#S8-AdminLink[hidden] {
+    display: none;
+}
