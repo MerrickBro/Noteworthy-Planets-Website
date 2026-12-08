@@ -269,6 +269,10 @@
             </div>
             <div id="S5-Glyphs" class="PlanetGlyphs" role="group" aria-label="Portal address"></div>
             <div id="S5-Actions">
+                <button class="PlanetIconButton LikeButton" aria-pressed="false" aria-label="Add to favorites">
+                    <svg viewBox="0 0 24 24" width="22" height="22" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 2.8l2.8 5.8 6.3.9-4.6 4.4 1.1 6.3L12 17.2l-5.6 3 1.1-6.3-4.6-4.4 6.3-.9z"/></svg>
+                    <span class="LikeCount">0</span>
+                </button>
                 <button class="PlanetIconButton S6REDIRECT" onclick="switchScreen(`S6`)" aria-label="Planet info">i</button>
                 <button id="S5-Share" class="PlanetIconButton" aria-label="Share planet link" title="Share planet link">
                     <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3"/><path d="M7 8l5-5 5 5"/><path d="M5 13v7h14v-7"/></svg>
@@ -303,6 +307,10 @@
                     <h2 id="S6-Name" class="PlanetName"></h2>
                     <p id="S6-System"></p>
                     <p id="S6-Galaxy" class="PlanetMuted"></p>
+                    <button class="PlanetButton LikeButton" aria-pressed="false" aria-label="Add to favorites">
+                        <svg viewBox="0 0 24 24" width="22" height="22" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 2.8l2.8 5.8 6.3.9-4.6 4.4 1.1 6.3L12 17.2l-5.6 3 1.1-6.3-4.6-4.4 6.3-.9z"/></svg>
+                        <span class="LikeCount">0</span>
+                    </button>
                 </div>
                 <div id="S6-Body">
                     <div id="S6-ImageFrame">
@@ -360,9 +368,11 @@
                     <div id="S7-SearchArea">
                         <div id="S7-Filters">
                             <input id="S7-Text" type="search" placeholder="Name, system, facts or glyph address" autocomplete="off" aria-label="Search text">
+                            <button id="S7-FavButton" type="button" aria-pressed="false">My Favorites</button>
                             <select id="S7-Sort" aria-label="Sort">
                                 <option value="new">Newest first</option>
                                 <option value="old">Oldest first</option>
+                                <option value="popular">Most popular</option>
                                 <option value="name">Name A-Z</option>
                             </select>
                             <select id="S7-Galaxy" class="S7-Filter" data-label="Galaxy" aria-label="Galaxy"></select>
@@ -527,6 +537,7 @@
         <script src="js/motion.js"></script>
         <script src="js/auth.js"></script>
         <script src="js/data.js"></script>
+        <script src="js/likes.js"></script>
         <script src="js/S1-Loading.js"></script>
         <script src="js/S2-MainMenu.js"></script>
         <script src="js/S3-Info.js"></script>

@@ -10,6 +10,8 @@ const COMMENT_WINDOW_MINUTES = 10;
 
 const PLANET_COLUMNS = "id, name, star_system, galaxy, type, biome_type, biome, economy, economy_type, lifeform, resource1, resource2, resource3, sentinel, hazard, facts, image, poster, glyphs, created_at";
 
+const LIKES_COLUMN = "(SELECT COUNT(*) FROM likes WHERE likes.planet_id = planets.id) AS likes";
+
 const TEXT_FIELDS = {
     name: 60,
     star_system: 60,
@@ -141,7 +143,7 @@ let validatePlanet = (body) => {
 // -= List Planets =-
 let listPlanets = async (env) => {
     let { results } = await env.DB.prepare(
-        `SELECT ${PLANET_COLUMNS} FROM planets WHERE hidden = 0 ORDER BY id`
+        `SELECT ${PLANET_COLUMNS}, ${LIKES_COLUMN} FROM planets WHERE hidden = 0 ORDER BY id`
     ).all();
     return json({ planets: results });
 };
@@ -149,7 +151,7 @@ let listPlanets = async (env) => {
 // -= Get Planet =-
 let getPlanet = async (env, id) => {
     let planet = await env.DB.prepare(
-        `SELECT ${PLANET_COLUMNS} FROM planets WHERE id = ? AND hidden = 0`
+        `SELECT ${PLANET_COLUMNS}, ${LIKES_COLUMN} FROM planets WHERE id = ? AND hidden = 0`
     ).bind(id).first();
     return planet ? json({ planet }) : fail("Planet not found", 404);
 };
@@ -269,6 +271,34 @@ let createPlanet = async (request, env) => {
     ]);
 
     return json({ planet: result }, 201);
+};
+
+// -= My Likes =-
+let listLikes = async (request, env) => {
+    let user = await getUser(request, env);
+    if (!user) return fail("Not signed in", 401);
+    let { results } = await env.DB.prepare(
+        "SELECT planet_id FROM likes WHERE user_id = ? ORDER BY created_at DESC"
+    ).bind(user.id).all();
+    return json({ ids: results.map(r => r.planet_id) });
+};
+
+// -= Like / Unlike =-
+let setLike = async (request, env, id, liked) => {
+    let user = await getUser(request, env);
+    if (!user) return fail("Sign in to like planets", 401);
+
+    let planet = await env.DB.prepare("SELECT id FROM planets WHERE id = ? AND hidden = 0").bind(id).first();
+    if (!planet) return fail("Planet not found", 404);
+
+    let change = liked
+        ? env.DB.prepare("INSERT OR IGNORE INTO likes (user_id, planet_id) VALUES (?, ?)").bind(user.id, id)
+        : env.DB.prepare("DELETE FROM likes WHERE user_id = ? AND planet_id = ?").bind(user.id, id);
+    let [, count] = await env.DB.batch([
+        change,
+        env.DB.prepare("SELECT COUNT(*) AS likes FROM likes WHERE planet_id = ?").bind(id)
+    ]);
+    return json({ liked, likes: count.results[0].likes });
 };
 
 
@@ -397,6 +427,7 @@ let planetPage = async (request, env, id) => {
 let handleApi = async (request, env, path) => {
     let method = request.method;
     let planetMatch = path.match(/^\/api\/planets\/(\d+)$/);
+    let likeMatch = path.match(/^\/api\/planets\/(\d+)\/like$/);
     let commentsMatch = path.match(/^\/api\/planets\/(\d+)\/comments$/);
     let commentMatch = path.match(/^\/api\/comments\/(\d+)$/);
 
@@ -410,6 +441,9 @@ let handleApi = async (request, env, path) => {
     if (path === "/api/featured" && method === "PUT") return setFeatured(request, env);
     if (path === "/api/featured" && method === "DELETE") return clearFeatured(request, env);
     if (path === "/api/me" && method === "GET") return getMe(request, env);
+    if (path === "/api/likes" && method === "GET") return listLikes(request, env);
+    if (likeMatch && method === "PUT") return setLike(request, env, Number(likeMatch[1]), true);
+    if (likeMatch && method === "DELETE") return setLike(request, env, Number(likeMatch[1]), false);
     if (planetMatch && method === "GET") return getPlanet(env, Number(planetMatch[1]));
     if (commentsMatch && method === "GET") return listComments(env, Number(commentsMatch[1]));
     if (commentsMatch && method === "POST") return createComment(request, env, Number(commentsMatch[1]));
