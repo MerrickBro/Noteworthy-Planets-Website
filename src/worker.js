@@ -1,4 +1,5 @@
 import options from "../public/data/options.json";
+import { handleAdminApi, isAdmin, isAdminUser } from "./admin.js";
 
 // --== Variables ==--
 const POST_LIMIT = 5;
@@ -35,23 +36,17 @@ const CHOICE_FIELDS = {
 
 // --== Helpers ==--
 // -= Responses =-
-let json = (data, status = 200) => {
+export let json = (data, status = 200) => {
     return new Response(JSON.stringify(data), {
         status,
         headers: { "content-type": "application/json", "cache-control": "no-store" }
     });
 };
 
-let fail = (message, status = 400) => json({ error: message }, status);
-
-// -= Admin =-
-let isAdmin = (request, env) => {
-    let key = request.headers.get("x-admin-key");
-    return Boolean(env.ADMIN_KEY) && key === env.ADMIN_KEY;
-};
+export let fail = (message, status = 400) => json({ error: message }, status);
 
 // -= Signed In User =-
-let getUser = async (request, env) => {
+export let getUser = async (request, env) => {
     let header = request.headers.get("authorization") ?? "";
     if (!header.startsWith("Bearer ")) return null;
     let response = await fetch(env.SUPABASE_URL + "/auth/v1/user", {
@@ -174,7 +169,7 @@ let getFeatured = async (env) => {
 };
 
 let setFeatured = async (request, env) => {
-    if (!isAdmin(request, env)) return fail("Not allowed", 403);
+    if (!(await isAdmin(request, env))) return fail("Not allowed", 403);
 
     let body;
     try {
@@ -197,7 +192,7 @@ let setFeatured = async (request, env) => {
 };
 
 let clearFeatured = async (request, env) => {
-    if (!isAdmin(request, env)) return fail("Not allowed", 403);
+    if (!(await isAdmin(request, env))) return fail("Not allowed", 403);
     let week = parseWeek(new URL(request.url).searchParams.get("week"));
     if (!week) return fail("Week must look like 2026-12-07");
     await env.DB.prepare("DELETE FROM featured WHERE week = ?").bind(week).run();
@@ -208,8 +203,11 @@ let clearFeatured = async (request, env) => {
 let getMe = async (request, env) => {
     let user = await getUser(request, env);
     if (!user) return fail("Not signed in", 401);
-    let account = await getAccount(env, user.id);
-    return json({ name: account?.name ?? null, email: user.email });
+    let [account, admin] = await Promise.all([
+        getAccount(env, user.id),
+        isAdminUser(env, user.id)
+    ]);
+    return json({ name: account?.name ?? null, email: user.email, admin });
 };
 
 // -= Create Planet =-
@@ -234,7 +232,7 @@ let createPlanet = async (request, env) => {
     let ip = request.headers.get("cf-connecting-ip") ?? "unknown";
     let now = Math.floor(Date.now() / 1000);
 
-    if (!isAdmin(request, env)) {
+    if (!(await isAdminUser(env, user.id))) {
         let recent = await env.DB.prepare(
             "SELECT COUNT(*) AS count FROM post_log WHERE ip = ? AND created_at > ?"
         ).bind(ip, now - POST_WINDOW_SECONDS).first();
@@ -288,13 +286,6 @@ let setLike = async (request, env, id, liked) => {
         env.DB.prepare("SELECT COUNT(*) AS likes FROM likes WHERE planet_id = ?").bind(id)
     ]);
     return json({ liked, likes: count.results[0].likes });
-};
-
-// -= Hide Planet =-
-let hidePlanet = async (request, env, id) => {
-    if (!isAdmin(request, env)) return fail("Not allowed", 403);
-    let result = await env.DB.prepare("UPDATE planets SET hidden = 1 WHERE id = ?").bind(id).run();
-    return result.meta.changes ? json({ ok: true }) : fail("Planet not found", 404);
 };
 
 
@@ -364,6 +355,9 @@ let handleApi = async (request, env, path) => {
     let planetMatch = path.match(/^\/api\/planets\/(\d+)$/);
     let likeMatch = path.match(/^\/api\/planets\/(\d+)\/like$/);
 
+    let adminResponse = await handleAdminApi(request, env, path);
+    if (adminResponse) return adminResponse;
+
     if (path === "/api/planets" && method === "GET") return listPlanets(env);
     if (path === "/api/planets" && method === "POST") return createPlanet(request, env);
     if (path === "/api/posters" && method === "GET") return listPosters(env);
@@ -375,7 +369,6 @@ let handleApi = async (request, env, path) => {
     if (likeMatch && method === "PUT") return setLike(request, env, Number(likeMatch[1]), true);
     if (likeMatch && method === "DELETE") return setLike(request, env, Number(likeMatch[1]), false);
     if (planetMatch && method === "GET") return getPlanet(env, Number(planetMatch[1]));
-    if (planetMatch && method === "DELETE") return hidePlanet(request, env, Number(planetMatch[1]));
 
     return fail("Not found", 404);
 };

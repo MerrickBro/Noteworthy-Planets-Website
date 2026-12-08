@@ -19,6 +19,10 @@
         <meta name="twitter:title" content="Noteworthy Planets">
         <meta name="twitter:description" content="Share and find No Man's Sky planets, with portal glyph addresses to visit them yourself.">
         <meta name="twitter:image" content="https://noteworthyplanets.merrickbro.org/assets/Logo.png">
+        <link rel="preconnect" href="https://font.nmscd.com" crossorigin>
+        <link rel="stylesheet" href="https://font.nmscd.com/assets/font/NMSGeoSans_Kerned/Web-TT/NMSGeoSans_Kerned.css">
+        <link rel="stylesheet" href="https://font.nmscd.com/assets/font/NMSFuturaProBook_Kerned/Web-TT/NMSFuturaProBook_Kerned.css">
+        <link rel="preload" as="image" href="assets/Logo.webp" type="image/webp">
         <link rel="stylesheet" href="css/global.css">
         <link rel="stylesheet" href="css/S1-Loading.css">
         <link rel="stylesheet" href="css/S2-MainMenu.css">
@@ -28,6 +32,7 @@
         <link rel="stylesheet" href="css/S6-PlanetInfo.css">
         <link rel="stylesheet" href="css/S7-Search.css">
         <link rel="stylesheet" href="css/S8-Post.css">
+        <link rel="stylesheet" href="css/Report.css">
         <link rel="icon" type="image/x-icon" href="assets/favicon.ico">
         <link
             rel="icon"
@@ -46,21 +51,21 @@
         <!--== Loading Screen ==-->
         <div id="S1" class="active">
             <div id="S1-Left">
-                <img src="assets/PORTALSYMBOL.0.png" class="loadingGlyph">
-                <img src="assets/PORTALSYMBOL.1.png" class="loadingGlyph">
-                <img src="assets/PORTALSYMBOL.2.png" class="loadingGlyph">
+                <img src="assets/PORTALSYMBOL.0.png" class="loadingGlyph" alt="">
+                <img src="assets/PORTALSYMBOL.1.png" class="loadingGlyph" alt="">
+                <img src="assets/PORTALSYMBOL.2.png" class="loadingGlyph" alt="">
             </div>
             <div id="S1-Center">
                 <div id="S1-ImageHolder">
-                    <img src="assets/Logo.png" id="S1-LoadingLogo">
+                    <img src="assets/Logo.webp" width="768" height="768" alt="" id="S1-LoadingLogo">
                 </div>
                 <h1 id="S1-LoadingText">Loading...</h1>
-                <p id="S1-StartHint"></p>
+                <p id="S1-StartHint" aria-live="polite"></p>
             </div>
             <div id="S1-Right">
-                <img src="assets/PORTALSYMBOL.3.png" class="loadingGlyph">
-                <img src="assets/PORTALSYMBOL.4.png" class="loadingGlyph">
-                <img src="assets/PORTALSYMBOL.5.png" class="loadingGlyph">
+                <img src="assets/PORTALSYMBOL.3.png" class="loadingGlyph" alt="">
+                <img src="assets/PORTALSYMBOL.4.png" class="loadingGlyph" alt="">
+                <img src="assets/PORTALSYMBOL.5.png" class="loadingGlyph" alt="">
             </div>
         </div>
         <!--== Main Menu ==-->
@@ -68,11 +73,11 @@
             <div id="S2-Main">
                 <div id="S2-Top">
                     <div id="S2-LogoFrame">
-                        <img src="assets/Logo.png" alt="App Logo" id="S2-AppLogo">
+                        <img src="assets/Logo.webp" width="768" height="768" alt="Noteworthy Planets logo" id="S2-AppLogo">
                     </div>
                     <div id="S2-TitleAndInfo">
                         <div id="S2-TitleFrame">
-                            <p id="S2-Title">Noteworthy Planets</p>
+                            <p id="S2-Title" role="heading" aria-level="1">Noteworthy Planets</p>
                         </div>
                         <div id="S2-AuthorAndInfo">
                             <p id="S2-Author">
@@ -80,7 +85,7 @@
                                 <a href="https://github.com/MerrickBro">MerrickBro</a>
                             </p>
                             <button id="S2-InfoButton" class="S3REDIRECT" onclick="switchScreen(`S3`)">
-                                <img src="assets/Atlas.png" alt="App Info">
+                                <img src="assets/Atlas.png" alt="Info and settings">
                             </button>
                         </div>
                     </div>
@@ -174,7 +179,7 @@
 
         <!--== Guide Popups ==-->
         <div id="PopupBackdrop" class="P-Closed" onclick="closePopup()"></div>
-        <div id="P1" class="P-Popup P-Closed" role="dialog" aria-labelledby="P1-Title">
+        <div id="P1" class="P-Popup P-Closed" role="dialog" aria-modal="true" aria-labelledby="P1-Title">
             <div class="P-Header">
                 <h2 id="P1-Title">Image Input Guide</h2>
                 <button class="P-Close" onclick="closePopup()" aria-label="Close">X</button>
@@ -186,7 +191,7 @@
                 <li>Paste the address into the image input box</li>
             </ol>
         </div>
-        <div id="P2" class="P-Popup P-Closed" role="dialog" aria-labelledby="P2-Title">
+        <div id="P2" class="P-Popup P-Closed" role="dialog" aria-modal="true" aria-labelledby="P2-Title">
             <div class="P-Header">
                 <h2 id="P2-Title">Name Input Guide</h2>
                 <button class="P-Close" onclick="closePopup()" aria-label="Close">X</button>
@@ -195,7 +200,7 @@
             <p class="P-Box P-SubTitle">All submitted names</p>
             <ol id="P2-NameList" class="P-Box P-List"></ol>
         </div>
-        <div id="P3" class="P-Popup P-Closed" role="dialog" aria-labelledby="P3-Title">
+        <div id="P3" class="P-Popup P-Closed" role="dialog" aria-modal="true" aria-labelledby="P3-Title">
             <div class="P-Header">
                 <h2 id="P3-Title">Sentinel Input Guide</h2>
                 <button class="P-Close" onclick="closePopup()" aria-label="Close">X</button>
@@ -203,6 +208,29 @@
             <p class="P-Box P-SubTitle">Sentinel Activity Chart</p>
             <div id="P3-Chart"></div>
         </div>
+        <form id="P4" class="P-Popup P-Closed" role="dialog" aria-labelledby="P4-Title" novalidate>
+            <div class="P-Header">
+                <h2 id="P4-Title">Report Planet</h2>
+                <button type="button" class="P-Close" onclick="closePopup()" aria-label="Close">X</button>
+            </div>
+            <p id="P4-Planet" class="P-Box P-SubTitle"></p>
+            <div id="P4-SignedOut" class="P-Box" hidden>
+                <p>Sign in to report a planet. Your account is used so reports can't be spammed.</p>
+                <button type="button" class="PlanetButton" onclick="closePopup(); switchScreen(`S8`)">Sign In</button>
+            </div>
+            <div id="P4-Fields">
+                <label class="P4-Field">
+                    <span>Reason</span>
+                    <select name="reason" required></select>
+                </label>
+                <label class="P4-Field">
+                    <span>Details (optional)</span>
+                    <textarea name="details" maxlength="500" rows="4" placeholder="What's wrong with this planet?"></textarea>
+                </label>
+                <p id="P4-Status" aria-live="polite"></p>
+                <button type="submit" id="P4-Send" class="PlanetButton">Send Report</button>
+            </div>
+        </form>
 
         <!--== Glyph Generator Screen ==-->
         <div id="S4" class="inactive">
@@ -211,19 +239,20 @@
             </button>
             <div id="S4-Main">
                 <h2 id="S4-Title">Glyph Generator</h2>
-                <div id="S4-Glyphs"></div>
+                <div id="S4-Glyphs" role="group" aria-label="Glyphs, tap one to change it"></div>
                 <div id="S4-CodeRow">
                     <input id="S4-Code" type="text" maxlength="14" spellcheck="false" autocomplete="off" aria-label="Portal address">
                     <button id="S4-CopyButton" class="S4-SmallButton">Copy</button>
                 </div>
                 <p id="S4-Hint">Type an address to see its glyphs, or tap a glyph to change it.</p>
                 <button id="S4-GenerateButton">Generate</button>
+                <p id="S4-Status" class="VisuallyHidden" aria-live="polite"></p>
             </div>
         </div>
         
         <!--== Planet Viewing Screen ==-->
         <div id="S5" class="inactive">
-            <img id="S5-Image" class="PlanetBackdrop" alt="">
+            <img id="S5-Image" class="PlanetBackdrop" alt="" decoding="async">
             <div class="PlanetShade"></div>
             <button class="BackButton S2REDIRECT" onclick="switchScreen(`S2`)">
                 <img src="assets/Atlas.png" alt="Return to menu">
@@ -232,12 +261,12 @@
                 <p>No planets have been posted yet.</p>
                 <button class="PlanetButton S8REDIRECT" onclick="switchScreen(`S8`)">Post the first one</button>
             </div>
-            <div id="S5-Header" class="PlanetCard">
+            <div id="S5-Header" class="PlanetCard" aria-live="polite" aria-atomic="true">
                 <h2 id="S5-Name" class="PlanetName"></h2>
                 <p id="S5-System"></p>
                 <p id="S5-Galaxy" class="PlanetMuted"></p>
             </div>
-            <div id="S5-Glyphs" class="PlanetGlyphs" aria-label="Portal address"></div>
+            <div id="S5-Glyphs" class="PlanetGlyphs" role="group" aria-label="Portal address"></div>
             <div id="S5-Actions">
                 <button class="PlanetIconButton LikeButton" aria-pressed="false" aria-label="Add to favorites">
                     <svg viewBox="0 0 24 24" width="22" height="22" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 2.8l2.8 5.8 6.3.9-4.6 4.4 1.1 6.3L12 17.2l-5.6 3 1.1-6.3-4.6-4.4 6.3-.9z"/></svg>
@@ -245,10 +274,13 @@
                 </button>
                 <button class="PlanetIconButton S6REDIRECT" onclick="switchScreen(`S6`)" aria-label="Planet info">i</button>
                 <button id="S5-Share" class="PlanetIconButton" aria-label="Share planet link" title="Share planet link">
-                    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3"/><path d="M7 8l5-5 5 5"/><path d="M5 13v7h14v-7"/></svg>
+                    <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3"/><path d="M7 8l5-5 5 5"/><path d="M5 13v7h14v-7"/></svg>
                 </button>
                 <button class="PlanetIconButton S7REDIRECT" onclick="switchScreen(`S7`)" aria-label="Search planets">
-                    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="10" cy="10" r="6.5"/><path d="M15 15l6 6"/></svg>
+                    <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="10" cy="10" r="6.5"/><path d="M15 15l6 6"/></svg>
+                </button>
+                <button class="PlanetIconButton ReportButton" aria-label="Report planet" title="Report planet">
+                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"><path d="M5 21V4"/><path d="M5 4h12l-3 4.5 3 4.5H5"/></svg>
                 </button>
             </div>
             <div id="S5-Footer" class="PlanetCard">
@@ -264,7 +296,7 @@
         
         <!--== Planet Info Screen ==-->
         <div id="S6" class="inactive">
-            <img id="S6-Backdrop" class="PlanetBackdrop S6-Blur" alt="">
+            <img id="S6-Backdrop" class="PlanetBackdrop S6-Blur" alt="" decoding="async">
             <div class="PlanetShade"></div>
             <button class="BackButton S5REDIRECT" onclick="switchScreen(`S5`)">
                 <img src="assets/Atlas.png" alt="Back to planet viewer">
@@ -295,12 +327,13 @@
                         <div class="S6-Row"><span>Posted By</span><b id="S6-Poster"></b></div>
                         <div class="S6-Row">
                             <span>Portal Address</span>
-                            <div id="S6-Glyphs" class="PlanetGlyphs"></div>
+                            <div id="S6-Glyphs" class="PlanetGlyphs" role="group" aria-label="Portal address glyphs"></div>
                             <div id="S6-CodeRow"><code id="S6-Code"></code><button id="S6-Copy" class="PlanetButton">Copy</button></div>
                         </div>
                     </div>
                 </div>
                 <p id="S6-Facts"></p>
+                <button id="S6-Report" class="ReportButton ReportLink">Report this planet</button>
                 <div class="PlanetNav">
                     <button class="PlanetNavButton PlanetPrev" aria-label="Previous planet">&lt;</button>
                     <span class="PlanetCounter"></span>
@@ -386,6 +419,7 @@
                 <h2 class="ScreenTitle">Post Your Planet</h2>
                 <div id="S8-AccountBar">
                     <span id="S8-AccountText"></span>
+                    <a id="S8-AdminLink" class="S8-SmallButton" href="admin.html" hidden>Admin</a>
                     <button type="button" id="S8-SignOut" class="S8-SmallButton">Sign Out</button>
                 </div>
                 <div id="S8-Columns">
@@ -496,5 +530,6 @@
         <script src="js/S5-Viewer.js"></script>
         <script src="js/S7-Search.js"></script>
         <script src="js/S8-Post.js"></script>
+        <script src="js/Report.js"></script>
     </body>
 </html>

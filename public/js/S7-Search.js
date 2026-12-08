@@ -152,8 +152,13 @@ let renderResults = () => {
         button.className = "S7-Result";
         button.innerHTML = `<img alt="" loading="lazy"><span class="S7-ResultText"><b></b><span></span><span class="PlanetMuted"></span></span><span class="S7-Likes"></span>`;
         let thumb = button.querySelector("img");
-        thumb.onerror = () => thumb.style.visibility = "hidden";
-        thumb.src = planet.image;
+        thumb.decoding = "async";
+        thumb.onerror = () => {
+            if (thumb.dataset.full) return thumb.style.visibility = "hidden";
+            thumb.dataset.full = "1";
+            thumb.src = planet.image;
+        };
+        thumb.src = thumbImage(planet.image);
         button.querySelector("b").textContent = planet.name;
         button.querySelector(".S7-ResultText > span").textContent = planet.star_system + " - " + planet.galaxy;
         button.querySelector(".PlanetMuted").textContent = planetDescription(planet) + " - by " + planet.poster;

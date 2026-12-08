@@ -1,7 +1,4 @@
-/* font-family: NMSFuturaProBook */
-@import url('https://font.nmscd.com/assets/font/NMSFuturaProBook_Kerned/Web-TT/NMSFuturaProBook_Kerned.css');
-/* font-family: NMSGeoSans */
-@import url('https://font.nmscd.com/assets/font/NMSGeoSans_Kerned/Web-TT/NMSGeoSans_Kerned.css');
+/* Fonts NMSGeoSans and NMSFuturaProBook load from index.html */
 
 html {
     background-color: black;
@@ -16,6 +13,15 @@ html {
 button,
 a {
     cursor: pointer;
+}
+
+button,
+a,
+input,
+select,
+textarea,
+label {
+    touch-action: manipulation;
 }
 
 a {
@@ -125,5 +131,56 @@ select option {
 @media (max-width: 800px) {
     .ScreenTitle {
         font-size: 30px;
+    }
+}
+
+
+
+/* --== Accessibility ==-- */
+:focus-visible {
+    outline: 3px solid #b0e0ff;
+    outline-offset: 2px;
+}
+
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+    outline: 2px solid #b0e0ff;
+    outline-offset: 1px;
+}
+
+[tabindex="-1"]:focus {
+    outline: none;
+}
+
+.VisuallyHidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+    border: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
+}
+
+
+
+/* --== Mobile ==-- */
+@media (max-width: 800px), (pointer: coarse) {
+    .BackButton {
+        min-width: 44px;
     }
 }
