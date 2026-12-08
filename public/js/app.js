@@ -18,6 +18,8 @@ let Glyphs = [
     { image: "assets/PORTALSYMBOL.F.png", id: "F" }
 ];
 
+let SharedPlanetId = Number(location.pathname.match(/^\/planet\/(\d+)/)?.[1]) || null;
+
 
 // --== Screen Switch ==--
 // -= Swap Classes =-
@@ -129,7 +131,8 @@ let startApp = () => {
         let randomIndex = Math.floor(Math.random() * tracks.length);
         playTrack(randomIndex);
     }
-    switchScreen("S2");
+    if (SharedPlanetId) Data.ready.then(() => openPlanet(SharedPlanetId));
+    else switchScreen("S2");
 };
 
 let startOnKey = (e) => {

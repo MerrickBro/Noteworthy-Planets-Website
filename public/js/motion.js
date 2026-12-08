@@ -3,10 +3,10 @@ let reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 let screenTimeline = null;
 
 const SCREEN_PARTS = {
-    S2: "#S2-Top, #S2-Bottom > *",
+    S2: "#S2-Top, #S2-Featured, #S2-Bottom > *",
     S5: "#S5-Header, #S5-Glyphs, #S5-Actions, #S5-Footer",
     S6: "#S6-Header, #S6-ImageFrame, .S6-Row, #S6-Facts, #S6-Main > .PlanetNav",
-    S7: "#S7-Main > .ScreenTitle, #S7-Filters, #S7-Count, #S7-Results > li:nth-child(-n+10), #S7-Leaderboard"
+    S7: "#S7-Main > .ScreenTitle, #S7-Filters, #S7-Active, #S7-Results > li:nth-child(-n+10), #S7-Leaderboard"
 };
 
 const PLANET_PARTS = {

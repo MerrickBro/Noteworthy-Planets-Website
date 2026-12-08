@@ -3,9 +3,22 @@
     <head>
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <meta name="description" content="Share and explore planets found in No Man's Sky.">
-        <meta name="theme-color" content="#000000">
+        <base href="/">
         <title>Noteworthy Planets</title>
+        <meta name="description" content="Share and find No Man's Sky planets, with portal glyph addresses to visit them yourself.">
+        <meta name="theme-color" content="#b0e0ff">
+        <link rel="canonical" href="https://noteworthyplanets.merrickbro.org/">
+        <meta property="og:type" content="website">
+        <meta property="og:site_name" content="Noteworthy Planets">
+        <meta property="og:title" content="Noteworthy Planets">
+        <meta property="og:description" content="Share and find No Man's Sky planets, with portal glyph addresses to visit them yourself.">
+        <meta property="og:url" content="https://noteworthyplanets.merrickbro.org/">
+        <meta property="og:image" content="https://noteworthyplanets.merrickbro.org/assets/Logo.png">
+        <meta property="og:image:alt" content="Noteworthy Planets logo">
+        <meta name="twitter:card" content="summary_large_image">
+        <meta name="twitter:title" content="Noteworthy Planets">
+        <meta name="twitter:description" content="Share and find No Man's Sky planets, with portal glyph addresses to visit them yourself.">
+        <meta name="twitter:image" content="https://noteworthyplanets.merrickbro.org/assets/Logo.png">
         <link rel="preconnect" href="https://font.nmscd.com" crossorigin>
         <link rel="stylesheet" href="https://font.nmscd.com/assets/font/NMSGeoSans_Kerned/Web-TT/NMSGeoSans_Kerned.css">
         <link rel="stylesheet" href="https://font.nmscd.com/assets/font/NMSFuturaProBook_Kerned/Web-TT/NMSFuturaProBook_Kerned.css">
@@ -76,6 +89,14 @@
                         </div>
                     </div>
                 </div>
+                <button id="S2-Featured" hidden>
+                    <img id="S2-FeaturedImage" alt="">
+                    <span id="S2-FeaturedText">
+                        <span id="S2-FeaturedLabel">Planet of the Week</span>
+                        <span id="S2-FeaturedName"></span>
+                        <span id="S2-FeaturedInfo"></span>
+                    </span>
+                </button>
                 <div id="S2-Bottom">
                     <div id="S2-ButtonRow1">
                         <button id="S2-RefreshButton" class="S2-Button" aria-label="Refresh planets">
@@ -224,6 +245,9 @@
             <div id="S5-Glyphs" class="PlanetGlyphs" role="group" aria-label="Portal address"></div>
             <div id="S5-Actions">
                 <button class="PlanetIconButton S6REDIRECT" onclick="switchScreen(`S6`)" aria-label="Planet info">i</button>
+                <button id="S5-Share" class="PlanetIconButton" aria-label="Share planet link" title="Share planet link">
+                    <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3"/><path d="M7 8l5-5 5 5"/><path d="M5 13v7h14v-7"/></svg>
+                </button>
                 <button class="PlanetIconButton S7REDIRECT" onclick="switchScreen(`S7`)" aria-label="Search planets">
                     <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="10" cy="10" r="6.5"/><path d="M15 15l6 6"/></svg>
                 </button>
@@ -292,16 +316,31 @@
                 <div id="S7-Layout">
                     <div id="S7-SearchArea">
                         <div id="S7-Filters">
-                            <input id="S7-Text" type="search" placeholder="Name, system, poster or address" autocomplete="off" aria-label="Search text">
-                            <select id="S7-Galaxy" aria-label="Galaxy"><option value="">All Galaxies</option></select>
-                            <select id="S7-Feature" aria-label="Feature"><option value="">Any Feature</option></select>
+                            <input id="S7-Text" type="search" placeholder="Name, system, facts or glyph address" autocomplete="off" aria-label="Search text">
                             <select id="S7-Sort" aria-label="Sort">
                                 <option value="new">Newest first</option>
                                 <option value="old">Oldest first</option>
                                 <option value="name">Name A-Z</option>
                             </select>
+                            <select id="S7-Galaxy" class="S7-Filter" data-label="Galaxy" aria-label="Galaxy"></select>
+                            <select id="S7-Biome" class="S7-Filter" data-label="Biome" aria-label="Biome"></select>
+                            <select id="S7-Resource" class="S7-Filter" data-label="Resource" aria-label="Resource"></select>
+                            <select id="S7-Poster" class="S7-Filter" data-label="Poster" aria-label="Poster"></select>
+                            <button id="S7-MoreButton" type="button" aria-expanded="false" aria-controls="S7-More">More filters</button>
                         </div>
-                        <p id="S7-Count" aria-live="polite"></p>
+                        <div id="S7-More" hidden>
+                            <select id="S7-Type" class="S7-Filter" data-label="Type" aria-label="Type"></select>
+                            <select id="S7-Race" class="S7-Filter" data-label="Race" aria-label="Race"></select>
+                            <select id="S7-Economy" class="S7-Filter" data-label="Economy" aria-label="Economy"></select>
+                            <select id="S7-Trade" class="S7-Filter" data-label="Trade" aria-label="Trade"></select>
+                            <select id="S7-Sentinels" class="S7-Filter" data-label="Sentinels" aria-label="Sentinels"></select>
+                            <select id="S7-Hazard" class="S7-Filter" data-label="Hazard" aria-label="Hazard"></select>
+                        </div>
+                        <div id="S7-Active">
+                            <p id="S7-Count" aria-live="polite"></p>
+                            <ul id="S7-Chips"></ul>
+                            <button id="S7-Clear" type="button" hidden>Clear all</button>
+                        </div>
                         <ol id="S7-Results"></ol>
                     </div>
                     <aside id="S7-Leaderboard">

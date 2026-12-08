@@ -86,4 +86,4 @@ let planetDescription = (planet) => {
 
 // --== Init ==--
 loadOptions();
-loadPlanets().catch(e => console.log(e.message));
+Data.ready = loadPlanets().catch(e => console.log(e.message));
