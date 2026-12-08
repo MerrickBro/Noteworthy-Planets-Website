@@ -13,6 +13,8 @@ const TEXT_FIELDS = {
     facts: 1000
 };
 
+const SITE_NAME = "Noteworthy Planets";
+
 const CHOICE_FIELDS = {
     galaxy: options.galaxies,
     type: options.types,
@@ -188,6 +190,66 @@ let hidePlanet = async (request, env, id) => {
 };
 
 
+// --== Share Previews ==--
+// -= Planet Summary =-
+let planetDescription = (planet) => {
+    if (planet.biome === "Of Light") return planet.type + " Of Light";
+    let standalone = ["Anomaly", "Globe", "Detected", "Detonation", "Catastrophe", "Dreadworld", "Bead", "Morass"];
+    if (standalone.some(word => planet.biome.includes(word))) return planet.biome;
+    return planet.biome + " " + planet.type;
+};
+
+let shareText = (planet) => {
+    let system = planet.star_system === "Unknown" ? "an unknown system" : "the " + planet.star_system + " system";
+    let galaxy = planet.galaxy.replace(/^\d+\s+/, "");
+    let text = planetDescription(planet) + " in " + system + ", " + galaxy + " galaxy. Posted by " + planet.poster + ".";
+    let facts = planet.facts.replace(/\s+/g, " ").trim();
+    if (facts) text += " " + (facts.length > 160 ? facts.slice(0, 157).trimEnd() + "..." : facts);
+    return text;
+};
+
+// -= Planet Page =-
+let planetPage = async (request, env, id) => {
+    let url = new URL(request.url);
+    let page = await env.ASSETS.fetch(new Request(new URL("/", url), { headers: request.headers }));
+    let planet = await env.DB.prepare(
+        `SELECT ${PLANET_COLUMNS} FROM planets WHERE id = ? AND hidden = 0`
+    ).bind(id).first();
+    if (!planet || !page.ok) return page;
+
+    let title = planet.name + " | " + SITE_NAME;
+    let description = shareText(planet);
+    let link = url.origin + "/planet/" + planet.id;
+    let tags = {
+        "og:title": planet.name,
+        "og:description": description,
+        "og:url": link,
+        "og:image": planet.image,
+        "og:image:alt": planet.name + ", " + planetDescription(planet),
+        "twitter:title": planet.name,
+        "twitter:description": description,
+        "twitter:image": planet.image,
+        "description": description
+    };
+
+    let response = new HTMLRewriter()
+        .on("title", { element: (el) => el.setInnerContent(title) })
+        .on("meta[property], meta[name]", {
+            element: (el) => {
+                let key = el.getAttribute("property") ?? el.getAttribute("name");
+                if (key in tags) el.setAttribute("content", tags[key]);
+            }
+        })
+        .on("link[rel=canonical]", { element: (el) => el.setAttribute("href", link) })
+        .transform(page);
+
+    let headers = new Headers(response.headers);
+    headers.set("cache-control", "public, max-age=300");
+    headers.delete("etag");
+    return new Response(response.body, { status: 200, headers });
+};
+
+
 // --== Router ==--
 let handleApi = async (request, env, path) => {
     let method = request.method;
@@ -206,6 +268,16 @@ let handleApi = async (request, env, path) => {
 export default {
     async fetch(request, env) {
         let path = new URL(request.url).pathname;
+        let shareMatch = path.match(/^\/planet\/(\d+)\/?$/);
+
+        if (shareMatch && (request.method === "GET" || request.method === "HEAD")) {
+            try {
+                return await planetPage(request, env, Number(shareMatch[1]));
+            } catch (e) {
+                console.error(e);
+                return env.ASSETS.fetch(new Request(new URL("/", request.url)));
+            }
+        }
 
         if (path.startsWith("/api/")) {
             try {
