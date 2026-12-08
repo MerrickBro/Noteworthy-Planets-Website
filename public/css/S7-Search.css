@@ -42,7 +42,7 @@
 }
 
 #S7-Text {
-    grid-column: 1 / 5;
+    grid-column: 1 / 4;
 }
 
 #S7-More {
@@ -61,13 +61,15 @@
 #S7-Filters input,
 #S7-Filters select,
 #S7-More select,
-#S7-MoreButton {
+#S7-MoreButton,
+#S7-FavButton {
     min-width: 0;
     min-height: 44px;
     padding: 6px 10px;
 }
 
 #S7-MoreButton,
+#S7-FavButton,
 #S7-Clear,
 .S7-Chip {
     color: #b0e0ff;
@@ -79,9 +81,15 @@
 }
 
 #S7-MoreButton:hover,
+#S7-FavButton:hover,
 #S7-Clear:hover,
 .S7-Chip:hover {
     border-color: #b0e0ff;
+}
+
+#S7-FavButton.S7-Set {
+    color: #ffd75e;
+    border-color: #ffd75e;
 }
 
 /* --== Active Filters ==-- */
@@ -172,6 +180,26 @@
 .S7-ResultText b {
     font-weight: normal;
     font-size: 22px;
+}
+
+.S7-Likes {
+    font-size: 16px;
+    margin-left: auto;
+    padding: 0 6px;
+    color: #b0e0ff;
+    white-space: nowrap;
+}
+
+.S7-Likes::before {
+    content: "\2606 ";
+}
+
+.S7-Likes.LikeOn {
+    color: #ffd75e;
+}
+
+.S7-Likes.LikeOn::before {
+    content: "\2605 ";
 }
 
 /* --== Leaderboard ==-- */

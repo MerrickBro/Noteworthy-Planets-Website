@@ -1,10 +1,16 @@
 import options from "../public/data/options.json";
+import { handleAdminApi, isAdmin, isAdminUser } from "./admin.js";
 
 // --== Variables ==--
 const POST_LIMIT = 5;
 const POST_WINDOW_SECONDS = 3600;
+const COMMENT_MAX = 500;
+const COMMENT_LIMIT = 10;
+const COMMENT_WINDOW_MINUTES = 10;
 
 const PLANET_COLUMNS = "id, name, star_system, galaxy, type, biome_type, biome, economy, economy_type, lifeform, resource1, resource2, resource3, sentinel, hazard, facts, image, poster, glyphs, created_at";
+
+const LIKES_COLUMN = "(SELECT COUNT(*) FROM likes WHERE likes.planet_id = planets.id) AS likes";
 
 const TEXT_FIELDS = {
     name: 60,
@@ -33,23 +39,17 @@ const CHOICE_FIELDS = {
 
 // --== Helpers ==--
 // -= Responses =-
-let json = (data, status = 200) => {
+export let json = (data, status = 200) => {
     return new Response(JSON.stringify(data), {
         status,
         headers: { "content-type": "application/json", "cache-control": "no-store" }
     });
 };
 
-let fail = (message, status = 400) => json({ error: message }, status);
-
-// -= Admin =-
-let isAdmin = (request, env) => {
-    let key = request.headers.get("x-admin-key");
-    return Boolean(env.ADMIN_KEY) && key === env.ADMIN_KEY;
-};
+export let fail = (message, status = 400) => json({ error: message }, status);
 
 // -= Signed In User =-
-let getUser = async (request, env) => {
+export let getUser = async (request, env) => {
     let header = request.headers.get("authorization") ?? "";
     if (!header.startsWith("Bearer ")) return null;
     let response = await fetch(env.SUPABASE_URL + "/auth/v1/user", {
@@ -62,6 +62,24 @@ let getUser = async (request, env) => {
 
 let getAccount = (env, userId) => {
     return env.DB.prepare("SELECT name FROM accounts WHERE user_id = ?").bind(userId).first();
+};
+
+// -= Claim Poster Name =-
+let claimName = async (env, userId, name) => {
+    let taken = await env.DB.prepare(
+        "SELECT 1 FROM accounts WHERE name = ? UNION SELECT 1 FROM planets WHERE poster = ? LIMIT 1"
+    ).bind(name, name).first();
+    if (taken) return false;
+    await env.DB.prepare("INSERT INTO accounts (user_id, name) VALUES (?, ?)").bind(userId, name).run();
+    return true;
+};
+
+let readBody = async (request) => {
+    try {
+        return await request.json();
+    } catch {
+        return null;
+    }
 };
 
 // -= Week =-
@@ -125,7 +143,7 @@ let validatePlanet = (body) => {
 // -= List Planets =-
 let listPlanets = async (env) => {
     let { results } = await env.DB.prepare(
-        `SELECT ${PLANET_COLUMNS} FROM planets WHERE hidden = 0 ORDER BY id`
+        `SELECT ${PLANET_COLUMNS}, ${LIKES_COLUMN} FROM planets WHERE hidden = 0 ORDER BY id`
     ).all();
     return json({ planets: results });
 };
@@ -133,7 +151,7 @@ let listPlanets = async (env) => {
 // -= Get Planet =-
 let getPlanet = async (env, id) => {
     let planet = await env.DB.prepare(
-        `SELECT ${PLANET_COLUMNS} FROM planets WHERE id = ? AND hidden = 0`
+        `SELECT ${PLANET_COLUMNS}, ${LIKES_COLUMN} FROM planets WHERE id = ? AND hidden = 0`
     ).bind(id).first();
     return planet ? json({ planet }) : fail("Planet not found", 404);
 };
@@ -162,14 +180,19 @@ let getProfile = async (env, rawName) => {
     if (!name || name.length > 40) return fail("Profile not found", 404);
 
     let [planetRows, account] = await Promise.all([
-        env.DB.prepare(`SELECT ${PLANET_COLUMNS} FROM planets WHERE poster = ? AND hidden = 0 ORDER BY id DESC`).bind(name).all(),
+        env.DB.prepare(`SELECT ${PLANET_COLUMNS}, ${LIKES_COLUMN} FROM planets WHERE poster = ? AND hidden = 0 ORDER BY id DESC`).bind(name).all(),
         env.DB.prepare("SELECT name, created_at FROM accounts WHERE name = ?").bind(name).first()
     ]);
     let planets = planetRows.results;
     if (!planets.length && !account) return fail("Profile not found", 404);
 
     let rank = null;
+    let comments = 0;
     if (planets.length) {
+        let counted = await env.DB.prepare(
+            "SELECT COUNT(*) AS count FROM comments WHERE hidden = 0 AND planet_id IN (SELECT id FROM planets WHERE poster = ? AND hidden = 0)"
+        ).bind(name).first();
+        comments = counted.count;
         let ahead = await env.DB.prepare(
             "SELECT COUNT(*) AS count FROM (SELECT poster FROM planets WHERE hidden = 0 GROUP BY poster HAVING COUNT(*) > ?)"
         ).bind(planets.length).first();
@@ -189,6 +212,8 @@ let getProfile = async (env, rawName) => {
                 galaxies: new Set(planets.map(p => p.galaxy)).size,
                 systems: systems.size,
                 rank,
+                likes: planets.reduce((sum, p) => sum + p.likes, 0),
+                comments,
                 first_post: dates[0] ?? null,
                 last_post: dates[dates.length - 1] ?? null,
                 top_galaxy: topValue(planets, "galaxy"),
@@ -226,7 +251,7 @@ let getFeatured = async (env) => {
 };
 
 let setFeatured = async (request, env) => {
-    if (!isAdmin(request, env)) return fail("Not allowed", 403);
+    if (!(await isAdmin(request, env))) return fail("Not allowed", 403);
 
     let body;
     try {
@@ -249,7 +274,7 @@ let setFeatured = async (request, env) => {
 };
 
 let clearFeatured = async (request, env) => {
-    if (!isAdmin(request, env)) return fail("Not allowed", 403);
+    if (!(await isAdmin(request, env))) return fail("Not allowed", 403);
     let week = parseWeek(new URL(request.url).searchParams.get("week"));
     if (!week) return fail("Week must look like 2026-12-07");
     await env.DB.prepare("DELETE FROM featured WHERE week = ?").bind(week).run();
@@ -260,8 +285,11 @@ let clearFeatured = async (request, env) => {
 let getMe = async (request, env) => {
     let user = await getUser(request, env);
     if (!user) return fail("Not signed in", 401);
-    let account = await getAccount(env, user.id);
-    return json({ name: account?.name ?? null, email: user.email });
+    let [account, admin] = await Promise.all([
+        getAccount(env, user.id),
+        isAdminUser(env, user.id)
+    ]);
+    return json({ name: account?.name ?? null, email: user.email, admin });
 };
 
 // -= Create Planet =-
@@ -269,12 +297,8 @@ let createPlanet = async (request, env) => {
     let user = await getUser(request, env);
     if (!user) return fail("Sign in to post planets", 401);
 
-    let body;
-    try {
-        body = await request.json();
-    } catch {
-        return fail("Invalid request");
-    }
+    let body = await readBody(request);
+    if (!body) return fail("Invalid request");
 
     let account = await getAccount(env, user.id);
     if (account) body.poster = account.name;
@@ -286,19 +310,15 @@ let createPlanet = async (request, env) => {
     let ip = request.headers.get("cf-connecting-ip") ?? "unknown";
     let now = Math.floor(Date.now() / 1000);
 
-    if (!isAdmin(request, env)) {
+    if (!(await isAdminUser(env, user.id))) {
         let recent = await env.DB.prepare(
             "SELECT COUNT(*) AS count FROM post_log WHERE ip = ? AND created_at > ?"
         ).bind(ip, now - POST_WINDOW_SECONDS).first();
         if (recent.count >= POST_LIMIT) return fail("Too many posts, try again in an hour", 429);
     }
 
-    if (!account) {
-        let taken = await env.DB.prepare(
-            "SELECT 1 FROM accounts WHERE name = ? UNION SELECT 1 FROM planets WHERE poster = ? LIMIT 1"
-        ).bind(planet.poster, planet.poster).first();
-        if (taken) return fail("That poster name is already used, pick another", 409);
-        await env.DB.prepare("INSERT INTO accounts (user_id, name) VALUES (?, ?)").bind(user.id, planet.poster).run();
+    if (!account && !(await claimName(env, user.id, planet.poster))) {
+        return fail("That poster name is already used, pick another", 409);
     }
 
     let fields = Object.keys(planet);
@@ -314,11 +334,93 @@ let createPlanet = async (request, env) => {
     return json({ planet: result }, 201);
 };
 
-// -= Hide Planet =-
-let hidePlanet = async (request, env, id) => {
-    if (!isAdmin(request, env)) return fail("Not allowed", 403);
-    let result = await env.DB.prepare("UPDATE planets SET hidden = 1 WHERE id = ?").bind(id).run();
-    return result.meta.changes ? json({ ok: true }) : fail("Planet not found", 404);
+// -= My Likes =-
+let listLikes = async (request, env) => {
+    let user = await getUser(request, env);
+    if (!user) return fail("Not signed in", 401);
+    let { results } = await env.DB.prepare(
+        "SELECT planet_id FROM likes WHERE user_id = ? ORDER BY created_at DESC"
+    ).bind(user.id).all();
+    return json({ ids: results.map(r => r.planet_id) });
+};
+
+// -= Like / Unlike =-
+let setLike = async (request, env, id, liked) => {
+    let user = await getUser(request, env);
+    if (!user) return fail("Sign in to like planets", 401);
+
+    let planet = await env.DB.prepare("SELECT id FROM planets WHERE id = ? AND hidden = 0").bind(id).first();
+    if (!planet) return fail("Planet not found", 404);
+
+    let change = liked
+        ? env.DB.prepare("INSERT OR IGNORE INTO likes (user_id, planet_id) VALUES (?, ?)").bind(user.id, id)
+        : env.DB.prepare("DELETE FROM likes WHERE user_id = ? AND planet_id = ?").bind(user.id, id);
+    let [, count] = await env.DB.batch([
+        change,
+        env.DB.prepare("SELECT COUNT(*) AS likes FROM likes WHERE planet_id = ?").bind(id)
+    ]);
+    return json({ liked, likes: count.results[0].likes });
+};
+
+
+// --== Comments ==--
+// -= List Comments =-
+let listComments = async (env, planetId) => {
+    let { results } = await env.DB.prepare(
+        "SELECT id, name, body, created_at FROM comments WHERE planet_id = ? AND hidden = 0 ORDER BY id"
+    ).bind(planetId).all();
+    return json({ comments: results });
+};
+
+// -= Create Comment =-
+let createComment = async (request, env, planetId) => {
+    let user = await getUser(request, env);
+    if (!user) return fail("Sign in to comment", 401);
+
+    let body = await readBody(request);
+    if (!body) return fail("Invalid request");
+
+    let text = String(body.body ?? "").trim();
+    if (!text) return fail("Write a comment first");
+    if (text.length > COMMENT_MAX) return fail("Comments can be up to " + COMMENT_MAX + " characters");
+
+    let planet = await env.DB.prepare("SELECT 1 FROM planets WHERE id = ? AND hidden = 0").bind(planetId).first();
+    if (!planet) return fail("Planet not found", 404);
+
+    if (!(await isAdminUser(env, user.id))) {
+        let recent = await env.DB.prepare(
+            "SELECT COUNT(*) AS count FROM comments WHERE user_id = ? AND created_at > datetime('now', ?)"
+        ).bind(user.id, "-" + COMMENT_WINDOW_MINUTES + " minutes").first();
+        if (recent.count >= COMMENT_LIMIT) return fail("Too many comments, try again in a few minutes", 429);
+    }
+
+    let account = await getAccount(env, user.id);
+    let name = account?.name;
+    if (!name) {
+        name = String(body.name ?? "").trim();
+        if (!name) return fail("Pick a poster name first");
+        if (name.length > TEXT_FIELDS.poster) return fail("Poster name is too long");
+        if (!(await claimName(env, user.id, name))) return fail("That poster name is already used, pick another", 409);
+    }
+
+    let comment = await env.DB.prepare(
+        "INSERT INTO comments (planet_id, user_id, name, body) VALUES (?, ?, ?, ?) RETURNING id, name, body, created_at"
+    ).bind(planetId, user.id, name, text).first();
+    return json({ comment }, 201);
+};
+
+// -= Delete Comment =-
+let deleteComment = async (request, env, id) => {
+    let admin = await isAdmin(request, env);
+    let user = admin ? null : await getUser(request, env);
+    if (!admin && !user) return fail("Sign in to delete comments", 401);
+
+    let comment = await env.DB.prepare("SELECT user_id FROM comments WHERE id = ? AND hidden = 0").bind(id).first();
+    if (!comment) return fail("Comment not found", 404);
+    if (!admin && comment.user_id !== user.id) return fail("Not allowed", 403);
+
+    await env.DB.prepare("UPDATE comments SET hidden = 1 WHERE id = ?").bind(id).run();
+    return json({ ok: true });
 };
 
 
@@ -387,6 +489,12 @@ let handleApi = async (request, env, path) => {
     let method = request.method;
     let planetMatch = path.match(/^\/api\/planets\/(\d+)$/);
     let profileMatch = path.match(/^\/api\/profiles\/([^/]+)$/);
+    let likeMatch = path.match(/^\/api\/planets\/(\d+)\/like$/);
+    let commentsMatch = path.match(/^\/api\/planets\/(\d+)\/comments$/);
+    let commentMatch = path.match(/^\/api\/comments\/(\d+)$/);
+
+    let adminResponse = await handleAdminApi(request, env, path);
+    if (adminResponse) return adminResponse;
 
     if (path === "/api/planets" && method === "GET") return listPlanets(env);
     if (path === "/api/planets" && method === "POST") return createPlanet(request, env);
@@ -400,8 +508,13 @@ let handleApi = async (request, env, path) => {
         try { name = decodeURIComponent(profileMatch[1]); } catch { return fail("Profile not found", 404); }
         return getProfile(env, name);
     }
+    if (path === "/api/likes" && method === "GET") return listLikes(request, env);
+    if (likeMatch && method === "PUT") return setLike(request, env, Number(likeMatch[1]), true);
+    if (likeMatch && method === "DELETE") return setLike(request, env, Number(likeMatch[1]), false);
     if (planetMatch && method === "GET") return getPlanet(env, Number(planetMatch[1]));
-    if (planetMatch && method === "DELETE") return hidePlanet(request, env, Number(planetMatch[1]));
+    if (commentsMatch && method === "GET") return listComments(env, Number(commentsMatch[1]));
+    if (commentsMatch && method === "POST") return createComment(request, env, Number(commentsMatch[1]));
+    if (commentMatch && method === "DELETE") return deleteComment(request, env, Number(commentMatch[1]));
 
     return fail("Not found", 404);
 };

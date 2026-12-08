@@ -8,6 +8,8 @@ const PROFILE_HASH = "#profile/";
 const PROFILE_STATS = [
     ["planets", "Planets Posted"],
     ["rank", "Poster Rank"],
+    ["likes", "Likes Received"],
+    ["comments", "Comments Received"],
     ["galaxies", "Galaxies"],
     ["systems", "Star Systems"],
     ["top_galaxy", "Favorite Galaxy"],

@@ -5,6 +5,8 @@ let resultList = document.getElementById("S7-Results");
 let moreButton = document.getElementById("S7-MoreButton");
 let morePanel = document.getElementById("S7-More");
 let clearButton = document.getElementById("S7-Clear");
+let favButton = document.getElementById("S7-FavButton");
+let favoritesOnly = false;
 
 const SEARCH_FILTERS = [
     { id: "S7-Galaxy", fields: ["galaxy"], options: "galaxies", all: "All Galaxies" },
@@ -45,6 +47,7 @@ let matchesFilter = (planet, filter) => {
 // -= Everything Except One Filter =-
 let matchesSearch = (planet, skip) => {
     if (!matchesText(planet)) return false;
+    if (favoritesOnly && !isLiked(planet.id)) return false;
     return SEARCH_FILTERS.every(f => f === skip || matchesFilter(planet, f));
 };
 
@@ -116,7 +119,7 @@ let renderChips = () => {
         chips.appendChild(item);
     });
 
-    clearButton.hidden = active.length === 0 && !searchText.value;
+    clearButton.hidden = active.length === 0 && !searchText.value && !favoritesOnly;
 };
 
 // -= Result List =-
@@ -126,6 +129,7 @@ let renderResults = () => {
     let results = Data.planets.filter(p => matchesSearch(p));
     if (searchSort.value === "new") results.reverse();
     if (searchSort.value === "name") results.sort((a, b) => a.name.localeCompare(b.name));
+    if (searchSort.value === "popular") results.sort((a, b) => (b.likes ?? 0) - (a.likes ?? 0) || b.id - a.id);
 
     renderChips();
     resultList.innerHTML = "";
@@ -136,7 +140,9 @@ let renderResults = () => {
     if (Data.loaded && results.length === 0) {
         let empty = document.createElement("li");
         empty.className = "S7-Empty";
-        empty.textContent = "No planets match. Try removing a filter.";
+        empty.textContent = favoritesOnly && Likes.ids.size === 0
+            ? "No favorites yet. Star a planet in the viewer to save it here."
+            : "No planets match. Try removing a filter.";
         resultList.appendChild(empty);
     }
 
@@ -144,7 +150,7 @@ let renderResults = () => {
         let item = document.createElement("li");
         let button = document.createElement("button");
         button.className = "S7-Result";
-        button.innerHTML = `<img alt="" loading="lazy"><span class="S7-ResultText"><b></b><span></span><span class="PlanetMuted"></span></span>`;
+        button.innerHTML = `<img alt="" loading="lazy"><span class="S7-ResultText"><b></b><span></span><span class="PlanetMuted"></span></span><span class="S7-Likes"></span>`;
         let thumb = button.querySelector("img");
         thumb.decoding = "async";
         thumb.onerror = () => {
@@ -156,6 +162,10 @@ let renderResults = () => {
         button.querySelector("b").textContent = planet.name;
         button.querySelector(".S7-ResultText > span").textContent = planet.star_system + " - " + planet.galaxy;
         button.querySelector(".PlanetMuted").textContent = planetDescription(planet) + " - by " + planet.poster;
+        let likes = button.querySelector(".S7-Likes");
+        likes.textContent = planet.likes ?? 0;
+        likes.classList.toggle("LikeOn", isLiked(planet.id));
+        likes.title = (planet.likes ?? 0) + ((planet.likes ?? 0) === 1 ? " favorite" : " favorites");
         button.addEventListener("click", () => openPlanet(planet.id));
         item.appendChild(button);
         resultList.appendChild(item);
@@ -186,6 +196,7 @@ let renderLeaderboard = () => {
 let searchPlanets = (filters = {}) => {
     searchText.value = filters.text ?? "";
     SEARCH_FILTERS.forEach(f => f.select.value = "");
+    setFavoritesOnly(false);
 
     Object.entries(filters).forEach(([field, value]) => {
         let filter = SEARCH_FILTERS.find(f => f.fields.includes(field));
@@ -202,6 +213,13 @@ let searchPlanets = (filters = {}) => {
     switchScreen("S7");
 };
 
+// -= Favorites Toggle =-
+let setFavoritesOnly = (on) => {
+    favoritesOnly = on;
+    favButton.setAttribute("aria-pressed", on);
+    favButton.classList.toggle("S7-Set", on);
+};
+
 // -= More Filters Toggle =-
 let setMoreOpen = (open) => {
     morePanel.hidden = !open;
@@ -215,8 +233,13 @@ searchText.addEventListener("input", renderResults);
 searchSort.addEventListener("input", renderResults);
 SEARCH_FILTERS.forEach(f => f.select.addEventListener("input", renderResults));
 moreButton.addEventListener("click", () => setMoreOpen(morePanel.hidden));
+favButton.addEventListener("click", () => {
+    setFavoritesOnly(!favoritesOnly);
+    renderResults();
+});
 clearButton.addEventListener("click", () => {
     searchText.value = "";
+    setFavoritesOnly(false);
     SEARCH_FILTERS.forEach(f => f.select.value = "");
     renderResults();
 });
@@ -224,6 +247,7 @@ clearButton.addEventListener("click", () => {
 
 // --== Init ==--
 loadOptions().then(renderResults);
+onLikesChange(renderResults);
 onDataChange(() => {
     renderResults();
     renderLeaderboard();
