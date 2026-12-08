@@ -68,6 +68,12 @@ let refreshWithFeedback = async (label, resetText) => {
 // --== Helpers ==--
 let glyphImage = (id) => "assets/PORTALSYMBOL." + id + ".png";
 
+// -= Imgur Thumbnail =-
+let thumbImage = (url) => {
+    let match = /^(https:\/\/i\.imgur\.com\/[A-Za-z0-9]{5,7})\.(jpe?g|png|webp)$/i.exec(url ?? "");
+    return match ? match[1] + "m." + match[2] : url;
+};
+
 let formatGlyphs = (glyphs) => glyphs.match(/.{1,4}/g)?.join(":") ?? "";
 
 let planetDescription = (planet) => {
