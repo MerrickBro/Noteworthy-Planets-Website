@@ -319,17 +319,33 @@
                 <div id="S7-Layout">
                     <div id="S7-SearchArea">
                         <div id="S7-Filters">
-                            <input id="S7-Text" type="search" placeholder="Name, system, poster or address" autocomplete="off" aria-label="Search text">
-                            <select id="S7-Galaxy" aria-label="Galaxy"><option value="">All Galaxies</option></select>
-                            <select id="S7-Feature" aria-label="Feature"><option value="">Any Feature</option><option value="favorites">My Favorites</option></select>
+                            <input id="S7-Text" type="search" placeholder="Name, system, facts or glyph address" autocomplete="off" aria-label="Search text">
+                            <button id="S7-FavButton" type="button" aria-pressed="false">My Favorites</button>
                             <select id="S7-Sort" aria-label="Sort">
                                 <option value="new">Newest first</option>
                                 <option value="old">Oldest first</option>
                                 <option value="popular">Most popular</option>
                                 <option value="name">Name A-Z</option>
                             </select>
+                            <select id="S7-Galaxy" class="S7-Filter" data-label="Galaxy" aria-label="Galaxy"></select>
+                            <select id="S7-Biome" class="S7-Filter" data-label="Biome" aria-label="Biome"></select>
+                            <select id="S7-Resource" class="S7-Filter" data-label="Resource" aria-label="Resource"></select>
+                            <select id="S7-Poster" class="S7-Filter" data-label="Poster" aria-label="Poster"></select>
+                            <button id="S7-MoreButton" type="button" aria-expanded="false" aria-controls="S7-More">More filters</button>
                         </div>
-                        <p id="S7-Count" aria-live="polite"></p>
+                        <div id="S7-More" hidden>
+                            <select id="S7-Type" class="S7-Filter" data-label="Type" aria-label="Type"></select>
+                            <select id="S7-Race" class="S7-Filter" data-label="Race" aria-label="Race"></select>
+                            <select id="S7-Economy" class="S7-Filter" data-label="Economy" aria-label="Economy"></select>
+                            <select id="S7-Trade" class="S7-Filter" data-label="Trade" aria-label="Trade"></select>
+                            <select id="S7-Sentinels" class="S7-Filter" data-label="Sentinels" aria-label="Sentinels"></select>
+                            <select id="S7-Hazard" class="S7-Filter" data-label="Hazard" aria-label="Hazard"></select>
+                        </div>
+                        <div id="S7-Active">
+                            <p id="S7-Count" aria-live="polite"></p>
+                            <ul id="S7-Chips"></ul>
+                            <button id="S7-Clear" type="button" hidden>Clear all</button>
+                        </div>
                         <ol id="S7-Results"></ol>
                     </div>
                     <aside id="S7-Leaderboard">
