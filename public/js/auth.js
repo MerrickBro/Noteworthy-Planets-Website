@@ -6,7 +6,9 @@ const SESSION_KEY = "np-session";
 let Auth = {
     session: null,
     name: null,
-    email: ""
+    email: "",
+    admin: false,
+    loaded: false
 };
 
 let authListeners = [];
@@ -74,6 +76,7 @@ let signOut = async () => {
     saveSession(null);
     Auth.name = null;
     Auth.email = "";
+    Auth.admin = false;
     notifyAuth();
     if (token) authCall("logout", {}, token).catch(() => {});
 };
@@ -104,8 +107,10 @@ let loadAccount = async () => {
             let account = await response.json();
             Auth.name = account.name;
             Auth.email = account.email;
+            Auth.admin = Boolean(account.admin);
         } else if (response.status === 401) saveSession(null);
     }
+    Auth.loaded = true;
     notifyAuth();
 };
 

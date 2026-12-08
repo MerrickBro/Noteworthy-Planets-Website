@@ -28,6 +28,7 @@
         <link rel="stylesheet" href="css/S6-PlanetInfo.css">
         <link rel="stylesheet" href="css/S7-Search.css">
         <link rel="stylesheet" href="css/S8-Post.css">
+        <link rel="stylesheet" href="css/Report.css">
         <link rel="icon" type="image/x-icon" href="assets/favicon.ico">
         <link
             rel="icon"
@@ -203,6 +204,29 @@
             <p class="P-Box P-SubTitle">Sentinel Activity Chart</p>
             <div id="P3-Chart"></div>
         </div>
+        <form id="P4" class="P-Popup P-Closed" role="dialog" aria-labelledby="P4-Title" novalidate>
+            <div class="P-Header">
+                <h2 id="P4-Title">Report Planet</h2>
+                <button type="button" class="P-Close" onclick="closePopup()" aria-label="Close">X</button>
+            </div>
+            <p id="P4-Planet" class="P-Box P-SubTitle"></p>
+            <div id="P4-SignedOut" class="P-Box" hidden>
+                <p>Sign in to report a planet. Your account is used so reports can't be spammed.</p>
+                <button type="button" class="PlanetButton" onclick="closePopup(); switchScreen(`S8`)">Sign In</button>
+            </div>
+            <div id="P4-Fields">
+                <label class="P4-Field">
+                    <span>Reason</span>
+                    <select name="reason" required></select>
+                </label>
+                <label class="P4-Field">
+                    <span>Details (optional)</span>
+                    <textarea name="details" maxlength="500" rows="4" placeholder="What's wrong with this planet?"></textarea>
+                </label>
+                <p id="P4-Status" aria-live="polite"></p>
+                <button type="submit" id="P4-Send" class="PlanetButton">Send Report</button>
+            </div>
+        </form>
 
         <!--== Glyph Generator Screen ==-->
         <div id="S4" class="inactive">
@@ -245,6 +269,9 @@
                 </button>
                 <button class="PlanetIconButton S7REDIRECT" onclick="switchScreen(`S7`)" aria-label="Search planets">
                     <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="10" cy="10" r="6.5"/><path d="M15 15l6 6"/></svg>
+                </button>
+                <button class="PlanetIconButton ReportButton" aria-label="Report planet" title="Report planet">
+                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"><path d="M5 21V4"/><path d="M5 4h12l-3 4.5 3 4.5H5"/></svg>
                 </button>
             </div>
             <div id="S5-Footer" class="PlanetCard">
@@ -293,6 +320,7 @@
                     </div>
                 </div>
                 <p id="S6-Facts"></p>
+                <button id="S6-Report" class="ReportButton ReportLink">Report this planet</button>
                 <div class="PlanetNav">
                     <button class="PlanetNavButton PlanetPrev" aria-label="Previous planet">&lt;</button>
                     <span class="PlanetCounter"></span>
@@ -376,6 +404,7 @@
                 <h2 class="ScreenTitle">Post Your Planet</h2>
                 <div id="S8-AccountBar">
                     <span id="S8-AccountText"></span>
+                    <a id="S8-AdminLink" class="S8-SmallButton" href="admin.html" hidden>Admin</a>
                     <button type="button" id="S8-SignOut" class="S8-SmallButton">Sign Out</button>
                 </div>
                 <div id="S8-Columns">
@@ -485,5 +514,6 @@
         <script src="js/S5-Viewer.js"></script>
         <script src="js/S7-Search.js"></script>
         <script src="js/S8-Post.js"></script>
+        <script src="js/Report.js"></script>
     </body>
 </html>
