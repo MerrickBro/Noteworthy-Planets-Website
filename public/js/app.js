@@ -18,6 +18,8 @@ let Glyphs = [
     { image: "assets/PORTALSYMBOL.F.png", id: "F" }
 ];
 
+let SharedPlanetId = Number(location.pathname.match(/^\/planet\/(\d+)/)?.[1]) || null;
+
 
 // --== Screen Switch ==--
 // -= Swap Classes =-
@@ -116,7 +118,8 @@ window.addEventListener("click", () => {
         let randomIndex = Math.floor(Math.random() * tracks.length);
         playTrack(randomIndex);
     }
-    switchScreen("S2")
+    if (SharedPlanetId) Data.ready.then(() => openPlanet(SharedPlanetId));
+    else switchScreen("S2");
 }, { once: true });
 
 document.getElementById("S1-LoadingText").textContent = "Ready.";
