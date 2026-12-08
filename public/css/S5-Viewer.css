@@ -241,3 +241,21 @@
 #S6-Header .LikeCount {
     font-size: 16px;
 }
+
+#S5-Share {
+    position: relative;
+}
+
+#S5-Share[data-note]::after {
+    content: attr(data-note);
+    position: absolute;
+    right: calc(100% + 10px);
+    padding: 6px 10px;
+    color: white;
+    background-color: #000000cc;
+    border: 2px solid #b0e0ff;
+    border-radius: 8px;
+    font-size: 14px;
+    white-space: nowrap;
+    pointer-events: none;
+}

@@ -147,6 +147,28 @@ document.getElementById("S6-Copy").addEventListener("click", async (e) => {
     setTimeout(() => button.textContent = "Copy", 1500);
 });
 
+// -= Share Link =-
+document.getElementById("S5-Share").addEventListener("click", async (e) => {
+    let button = e.currentTarget;
+    let planet = Data.planets[currentPlanet];
+    if (!planet) return;
+    let url = location.origin + "/planet/" + planet.id;
+
+    if (navigator.share && matchMedia("(pointer: coarse)").matches) {
+        navigator.share({ title: planet.name, url }).catch(() => {});
+        return;
+    }
+
+    try {
+        await navigator.clipboard.writeText(url);
+        button.dataset.note = "Link copied";
+    } catch {
+        button.dataset.note = "Copy failed";
+    }
+    pop(button);
+    setTimeout(() => delete button.dataset.note, 1500);
+});
+
 
 // -= Broken Images =-
 ["S5-Image", "S6-Image", "S6-Backdrop"].forEach(id => {

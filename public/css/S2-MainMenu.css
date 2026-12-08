@@ -177,3 +177,77 @@
   font-size: 20px;
   color: #b0e0ff;
 }
+
+/* --== Planet Of The Week ==-- */
+#S2-Featured {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: calc(100% - 16px);
+  margin: 0 8px;
+  padding: 8px;
+  background-color: #00000088;
+  color: white;
+  border: 2px solid #ffd27a;
+  border-radius: 10px;
+  text-align: left;
+  transition: background-color 0.15s;
+}
+
+#S2-Featured[hidden] {
+  display: none;
+}
+
+#S2-Featured:hover {
+  background-color: #ffd27a22;
+}
+
+#S2-FeaturedImage {
+  flex: 0 0 auto;
+  width: 72px;
+  height: 72px;
+  object-fit: cover;
+  border-radius: 6px;
+  border: 1px solid #ffd27a88;
+}
+
+#S2-FeaturedText {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+#S2-FeaturedLabel {
+  font-size: 14px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #ffd27a;
+}
+
+#S2-FeaturedName {
+  font-size: 22px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#S2-FeaturedInfo {
+  font-size: 15px;
+  color: #b0e0ff;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+@media (max-width: 800px) {
+  #S2-FeaturedImage {
+    width: 60px;
+    height: 60px;
+  }
+
+  #S2-FeaturedName {
+    font-size: 19px;
+  }
+}
