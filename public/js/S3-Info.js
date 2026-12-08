@@ -61,19 +61,38 @@ refreshButton.addEventListener("click", () => refreshWithFeedback(refreshButton,
 
 // --== Popups ==--
 // -= Open / Close =-
+let popupOpener = null;
+
 let openPopup = (id) => {
+    let opener = popupOpener ?? document.activeElement;
     closePopup();
+    popupOpener = opener;
     if (id === "P2") renderPosterList();
-    document.getElementById(id).classList.remove("P-Closed");
+    let popup = document.getElementById(id);
+    popup.classList.remove("P-Closed");
     document.getElementById("PopupBackdrop").classList.remove("P-Closed");
+    popup.querySelector(".P-Close").focus();
 };
 
 let closePopup = () => {
+    let wasOpen = document.querySelector(".P-Popup:not(.P-Closed)");
     document.querySelectorAll(".P-Popup, #PopupBackdrop").forEach(p => p.classList.add("P-Closed"));
+    if (wasOpen) popupOpener?.focus({ preventScroll: true });
+    popupOpener = null;
 };
 
+// -= Keep Focus Inside =-
 document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape") closePopup();
+    let popup = document.querySelector(".P-Popup:not(.P-Closed)");
+    if (!popup) return;
+    if (e.key === "Escape") return closePopup();
+    if (e.key !== "Tab") return;
+
+    let items = [...popup.querySelectorAll("a[href], button, input, select, textarea, [tabindex]:not([tabindex='-1'])")];
+    let first = items[0], last = items[items.length - 1];
+    if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    else if (!popup.contains(document.activeElement)) { e.preventDefault(); first.focus(); }
 });
 
 // -= Name List =-

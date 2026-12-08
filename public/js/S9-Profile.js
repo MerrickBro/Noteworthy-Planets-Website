@@ -154,7 +154,7 @@ document.getElementById("S9-Back").addEventListener("click", () => {
 document.getElementById("S9-Share").addEventListener("click", async (e) => {
     let button = e.currentTarget;
     try {
-        await navigator.clipboard.writeText(location.origin + location.pathname + PROFILE_HASH + encodeURIComponent(profileName ?? ""));
+        await navigator.clipboard.writeText(location.origin + "/" + PROFILE_HASH + encodeURIComponent(profileName ?? ""));
         button.textContent = "Copied";
     } catch {
         button.textContent = "Failed";

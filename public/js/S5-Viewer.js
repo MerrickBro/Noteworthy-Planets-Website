@@ -78,6 +78,7 @@ let showPlanet = (index, direction = 0) => {
     // -= Info =-
     document.getElementById("S6-Backdrop").src = planet.image;
     document.getElementById("S6-Image").src = planet.image;
+    document.getElementById("S6-Image").alt = "Screenshot of " + planet.name;
     let hazard = document.getElementById("S6-Hazard");
     hazard.hidden = !HAZARD_IMAGES[planet.hazard];
     hazard.src = HAZARD_IMAGES[planet.hazard] ?? "";
@@ -99,7 +100,19 @@ let showPlanet = (index, direction = 0) => {
     fillGlyphs(document.getElementById("S6-Glyphs"), planet.glyphs);
 
     document.querySelectorAll(".PlanetCounter").forEach(c => c.textContent = counter);
+    preloadNeighbours();
     if (direction && total > 1) animatePlanetChange(direction);
+};
+
+// -= Preload Next / Prev =-
+let preloadNeighbours = () => {
+    let total = Data.planets.length;
+    if (total < 2) return;
+    [1, -1].forEach(step => {
+        let img = new Image();
+        img.decoding = "async";
+        img.src = Data.planets[(currentPlanet + step + total) % total].image;
+    });
 };
 
 // -= Open By Id =-
@@ -144,6 +157,28 @@ document.getElementById("S6-Copy").addEventListener("click", async (e) => {
     }
     pop(button);
     setTimeout(() => button.textContent = "Copy", 1500);
+});
+
+// -= Share Link =-
+document.getElementById("S5-Share").addEventListener("click", async (e) => {
+    let button = e.currentTarget;
+    let planet = Data.planets[currentPlanet];
+    if (!planet) return;
+    let url = location.origin + "/planet/" + planet.id;
+
+    if (navigator.share && matchMedia("(pointer: coarse)").matches) {
+        navigator.share({ title: planet.name, url }).catch(() => {});
+        return;
+    }
+
+    try {
+        await navigator.clipboard.writeText(url);
+        button.dataset.note = "Link copied";
+    } catch {
+        button.dataset.note = "Copy failed";
+    }
+    pop(button);
+    setTimeout(() => delete button.dataset.note, 1500);
 });
 
 

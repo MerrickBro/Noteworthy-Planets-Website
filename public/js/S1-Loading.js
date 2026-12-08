@@ -8,5 +8,5 @@ document.querySelectorAll(".loadingGlyph").forEach(img => {
 
 // --== Start Hint ==--
 let isTouch = window.matchMedia("(pointer: coarse)").matches;
-document.getElementById("S1-StartHint").textContent = (isTouch ? "Tap" : "Click") + " anywhere to start";
+document.getElementById("S1-StartHint").textContent = isTouch ? "Tap anywhere to start" : "Click anywhere or press any key to start";
 pulse("#S1-StartHint");

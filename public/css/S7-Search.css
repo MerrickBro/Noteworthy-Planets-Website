@@ -34,22 +34,94 @@
 }
 
 /* --== Filters ==-- */
-#S7-Filters {
+#S7-Filters,
+#S7-More {
     display: grid;
-    grid-template-columns: 2fr 1fr 1fr 1fr;
+    grid-template-columns: repeat(5, 1fr);
     gap: 8px;
 }
 
+#S7-Text {
+    grid-column: 1 / 5;
+}
+
+#S7-More {
+    grid-template-columns: repeat(3, 1fr);
+}
+
+.S7-Filter.S7-Set {
+    border-color: #b0e0ff;
+    background-color: #b0e0ff22;
+}
+
+#S7-More[hidden] {
+    display: none;
+}
+
 #S7-Filters input,
-#S7-Filters select {
+#S7-Filters select,
+#S7-More select,
+#S7-MoreButton {
     min-width: 0;
     min-height: 44px;
     padding: 6px 10px;
 }
 
+#S7-MoreButton,
+#S7-Clear,
+.S7-Chip {
+    color: #b0e0ff;
+    background-color: #00000088;
+    border: 2px solid #b0e0ff88;
+    border-radius: 8px;
+    font-size: 16px;
+    cursor: pointer;
+}
+
+#S7-MoreButton:hover,
+#S7-Clear:hover,
+.S7-Chip:hover {
+    border-color: #b0e0ff;
+}
+
+/* --== Active Filters ==-- */
+#S7-Active {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 10px;
+    min-height: 32px;
+}
+
 #S7-Count {
     margin: 0;
     color: #b0e0ff;
+}
+
+#S7-Chips {
+    display: contents;
+    list-style: none;
+}
+
+.S7-Chip,
+#S7-Clear {
+    padding: 3px 10px;
+    font-size: 15px;
+}
+
+.S7-Chip::after {
+    content: "  x";
+    opacity: 0.6;
+}
+
+#S7-Clear {
+    color: white;
+}
+
+.S7-Empty {
+    padding: 20px;
+    color: #b0e0ff;
+    text-align: center;
 }
 
 /* --== Results ==-- */
@@ -167,7 +239,8 @@
         min-height: auto;
     }
 
-    #S7-Filters {
+    #S7-Filters,
+    #S7-More {
         grid-template-columns: 1fr 1fr;
     }
 
