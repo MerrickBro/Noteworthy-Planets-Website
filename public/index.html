@@ -30,6 +30,7 @@
         <link rel="stylesheet" href="css/S4-GlyphGenerator.css">
         <link rel="stylesheet" href="css/S5-Viewer.css">
         <link rel="stylesheet" href="css/S6-PlanetInfo.css">
+        <link rel="stylesheet" href="css/S6-Comments.css">
         <link rel="stylesheet" href="css/S7-Search.css">
         <link rel="stylesheet" href="css/S8-Post.css">
         <link rel="stylesheet" href="css/Report.css">
@@ -334,6 +335,20 @@
                 </div>
                 <p id="S6-Facts"></p>
                 <button id="S6-Report" class="ReportButton ReportLink">Report this planet</button>
+                <section id="S6-Comments" aria-labelledby="S6-CommentTitle">
+                    <h3 id="S6-CommentTitle">Comments <span id="S6-CommentCount"></span></h3>
+                    <ol id="S6-CommentList"></ol>
+                    <p id="S6-CommentEmpty" class="PlanetMuted">No comments yet.</p>
+                    <button id="S6-CommentSignIn" class="PlanetButton" type="button" hidden>Sign in to comment</button>
+                    <form id="S6-CommentForm" hidden>
+                        <input name="name" maxlength="40" placeholder="Pick a poster name (locked once used)" autocomplete="off" aria-label="Poster name" hidden>
+                        <textarea name="body" maxlength="500" rows="3" placeholder="Add a comment" aria-label="Comment"></textarea>
+                        <div id="S6-CommentFooter">
+                            <p id="S6-CommentStatus" aria-live="polite"></p>
+                            <button type="submit" class="PlanetButton">Post</button>
+                        </div>
+                    </form>
+                </section>
                 <div class="PlanetNav">
                     <button class="PlanetNavButton PlanetPrev" aria-label="Previous planet">&lt;</button>
                     <span class="PlanetCounter"></span>
@@ -528,6 +543,7 @@
         <script src="js/S3-Info.js"></script>
         <script src="js/S4-GlyphGenerator.js"></script>
         <script src="js/S5-Viewer.js"></script>
+        <script src="js/S6-Comments.js"></script>
         <script src="js/S7-Search.js"></script>
         <script src="js/S8-Post.js"></script>
         <script src="js/Report.js"></script>

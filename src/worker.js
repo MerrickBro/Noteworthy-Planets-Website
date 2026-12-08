@@ -4,6 +4,9 @@ import { handleAdminApi, isAdmin, isAdminUser } from "./admin.js";
 // --== Variables ==--
 const POST_LIMIT = 5;
 const POST_WINDOW_SECONDS = 3600;
+const COMMENT_MAX = 500;
+const COMMENT_LIMIT = 10;
+const COMMENT_WINDOW_MINUTES = 10;
 
 const PLANET_COLUMNS = "id, name, star_system, galaxy, type, biome_type, biome, economy, economy_type, lifeform, resource1, resource2, resource3, sentinel, hazard, facts, image, poster, glyphs, created_at";
 
@@ -59,6 +62,24 @@ export let getUser = async (request, env) => {
 
 let getAccount = (env, userId) => {
     return env.DB.prepare("SELECT name FROM accounts WHERE user_id = ?").bind(userId).first();
+};
+
+// -= Claim Poster Name =-
+let claimName = async (env, userId, name) => {
+    let taken = await env.DB.prepare(
+        "SELECT 1 FROM accounts WHERE name = ? UNION SELECT 1 FROM planets WHERE poster = ? LIMIT 1"
+    ).bind(name, name).first();
+    if (taken) return false;
+    await env.DB.prepare("INSERT INTO accounts (user_id, name) VALUES (?, ?)").bind(userId, name).run();
+    return true;
+};
+
+let readBody = async (request) => {
+    try {
+        return await request.json();
+    } catch {
+        return null;
+    }
 };
 
 // -= Week =-
@@ -215,12 +236,8 @@ let createPlanet = async (request, env) => {
     let user = await getUser(request, env);
     if (!user) return fail("Sign in to post planets", 401);
 
-    let body;
-    try {
-        body = await request.json();
-    } catch {
-        return fail("Invalid request");
-    }
+    let body = await readBody(request);
+    if (!body) return fail("Invalid request");
 
     let account = await getAccount(env, user.id);
     if (account) body.poster = account.name;
@@ -239,12 +256,8 @@ let createPlanet = async (request, env) => {
         if (recent.count >= POST_LIMIT) return fail("Too many posts, try again in an hour", 429);
     }
 
-    if (!account) {
-        let taken = await env.DB.prepare(
-            "SELECT 1 FROM accounts WHERE name = ? UNION SELECT 1 FROM planets WHERE poster = ? LIMIT 1"
-        ).bind(planet.poster, planet.poster).first();
-        if (taken) return fail("That poster name is already used, pick another", 409);
-        await env.DB.prepare("INSERT INTO accounts (user_id, name) VALUES (?, ?)").bind(user.id, planet.poster).run();
+    if (!account && !(await claimName(env, user.id, planet.poster))) {
+        return fail("That poster name is already used, pick another", 409);
     }
 
     let fields = Object.keys(planet);
@@ -286,6 +299,67 @@ let setLike = async (request, env, id, liked) => {
         env.DB.prepare("SELECT COUNT(*) AS likes FROM likes WHERE planet_id = ?").bind(id)
     ]);
     return json({ liked, likes: count.results[0].likes });
+};
+
+
+// --== Comments ==--
+// -= List Comments =-
+let listComments = async (env, planetId) => {
+    let { results } = await env.DB.prepare(
+        "SELECT id, name, body, created_at FROM comments WHERE planet_id = ? AND hidden = 0 ORDER BY id"
+    ).bind(planetId).all();
+    return json({ comments: results });
+};
+
+// -= Create Comment =-
+let createComment = async (request, env, planetId) => {
+    let user = await getUser(request, env);
+    if (!user) return fail("Sign in to comment", 401);
+
+    let body = await readBody(request);
+    if (!body) return fail("Invalid request");
+
+    let text = String(body.body ?? "").trim();
+    if (!text) return fail("Write a comment first");
+    if (text.length > COMMENT_MAX) return fail("Comments can be up to " + COMMENT_MAX + " characters");
+
+    let planet = await env.DB.prepare("SELECT 1 FROM planets WHERE id = ? AND hidden = 0").bind(planetId).first();
+    if (!planet) return fail("Planet not found", 404);
+
+    if (!(await isAdminUser(env, user.id))) {
+        let recent = await env.DB.prepare(
+            "SELECT COUNT(*) AS count FROM comments WHERE user_id = ? AND created_at > datetime('now', ?)"
+        ).bind(user.id, "-" + COMMENT_WINDOW_MINUTES + " minutes").first();
+        if (recent.count >= COMMENT_LIMIT) return fail("Too many comments, try again in a few minutes", 429);
+    }
+
+    let account = await getAccount(env, user.id);
+    let name = account?.name;
+    if (!name) {
+        name = String(body.name ?? "").trim();
+        if (!name) return fail("Pick a poster name first");
+        if (name.length > TEXT_FIELDS.poster) return fail("Poster name is too long");
+        if (!(await claimName(env, user.id, name))) return fail("That poster name is already used, pick another", 409);
+    }
+
+    let comment = await env.DB.prepare(
+        "INSERT INTO comments (planet_id, user_id, name, body) VALUES (?, ?, ?, ?) RETURNING id, name, body, created_at"
+    ).bind(planetId, user.id, name, text).first();
+    return json({ comment }, 201);
+};
+
+// -= Delete Comment =-
+let deleteComment = async (request, env, id) => {
+    let admin = await isAdmin(request, env);
+    let user = admin ? null : await getUser(request, env);
+    if (!admin && !user) return fail("Sign in to delete comments", 401);
+
+    let comment = await env.DB.prepare("SELECT user_id FROM comments WHERE id = ? AND hidden = 0").bind(id).first();
+    if (!comment) return fail("Comment not found", 404);
+    if (!admin && comment.user_id !== user.id) return fail("Not allowed", 403);
+
+    await env.DB.prepare("UPDATE comments SET hidden = 1 WHERE id = ?").bind(id).run();
+    return json({ ok: true });
 };
 
 
@@ -354,6 +428,8 @@ let handleApi = async (request, env, path) => {
     let method = request.method;
     let planetMatch = path.match(/^\/api\/planets\/(\d+)$/);
     let likeMatch = path.match(/^\/api\/planets\/(\d+)\/like$/);
+    let commentsMatch = path.match(/^\/api\/planets\/(\d+)\/comments$/);
+    let commentMatch = path.match(/^\/api\/comments\/(\d+)$/);
 
     let adminResponse = await handleAdminApi(request, env, path);
     if (adminResponse) return adminResponse;
@@ -369,6 +445,9 @@ let handleApi = async (request, env, path) => {
     if (likeMatch && method === "PUT") return setLike(request, env, Number(likeMatch[1]), true);
     if (likeMatch && method === "DELETE") return setLike(request, env, Number(likeMatch[1]), false);
     if (planetMatch && method === "GET") return getPlanet(env, Number(planetMatch[1]));
+    if (commentsMatch && method === "GET") return listComments(env, Number(commentsMatch[1]));
+    if (commentsMatch && method === "POST") return createComment(request, env, Number(commentsMatch[1]));
+    if (commentMatch && method === "DELETE") return deleteComment(request, env, Number(commentMatch[1]));
 
     return fail("Not found", 404);
 };
