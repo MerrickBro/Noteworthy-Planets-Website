@@ -182,8 +182,8 @@ let renderLeaderboard = () => {
         button.innerHTML = "<span></span><span></span>";
         button.children[0].textContent = p.name;
         button.children[1].textContent = p.count;
-        button.title = "Show planets by " + p.name;
-        button.addEventListener("click", () => searchPlanets({ poster: p.name }));
+        button.title = "View " + p.name + "'s profile";
+        button.addEventListener("click", () => openProfile(p.name));
         item.appendChild(button);
         list.appendChild(item);
     });

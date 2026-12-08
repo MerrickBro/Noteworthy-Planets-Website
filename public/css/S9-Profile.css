@@ -1,0 +1,185 @@
+/* --== Screen ==-- */
+#S9 {
+    position: fixed;
+    inset: 0;
+    justify-content: center;
+    align-items: center;
+    background-image: url("../assets/Background.jpg");
+    background-size: cover;
+    background-position: center;
+}
+
+#S9-Main {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    width: min(1100px, 92%);
+    height: 95%;
+    padding: 20px;
+}
+
+#S9-Header {
+    text-align: center;
+}
+
+#S9-Header p {
+    margin: 4px 0 0;
+}
+
+#S9-Status {
+    margin: 0;
+    color: #b0e0ff;
+    text-align: center;
+}
+
+#S9-Status:empty {
+    display: none;
+}
+
+/* --== Stats ==-- */
+#S9-Stats {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 10px;
+    margin: 0;
+}
+
+.S9-Stat {
+    padding: 10px 12px;
+    background-color: #00000066;
+    border: 2px solid #b0e0ff44;
+    border-radius: 10px;
+    min-width: 0;
+}
+
+.S9-Stat dt {
+    font-size: 14px;
+    color: #b0e0ff;
+}
+
+.S9-Stat dd {
+    margin: 4px 0 0;
+    font-size: 22px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* --== Planets ==-- */
+#S9-ListHeader {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+#S9-ListHeader h3 {
+    margin: 0;
+    font-weight: normal;
+    font-size: 24px;
+}
+
+.S9-SmallButton {
+    min-height: 38px;
+    padding: 0 16px;
+    color: white;
+    background: transparent;
+    border: 2px solid #b0e0ff;
+    border-radius: 8px;
+    font-size: 16px;
+}
+
+.S9-SmallButton:hover {
+    background-color: #b0e0ff22;
+}
+
+#S9-Planets {
+    flex: 1;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    align-content: start;
+    gap: 10px;
+    margin: 0;
+    padding: 0;
+    overflow-y: auto;
+    list-style: none;
+}
+
+.S9-Planet {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    padding: 0;
+    overflow: hidden;
+    color: white;
+    text-align: left;
+    background-color: #00000088;
+    border: 2px solid #b0e0ff44;
+    border-radius: 10px;
+}
+
+.S9-Planet:hover {
+    border-color: #b0e0ff;
+}
+
+.S9-Planet img {
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+    background: #ffffff11;
+}
+
+.S9-PlanetText {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 8px 10px 10px;
+    min-width: 0;
+}
+
+.S9-PlanetText b {
+    font-weight: normal;
+    font-size: 20px;
+}
+
+/* --== Profile Links ==-- */
+.ProfileLink {
+    padding: 0;
+    color: inherit;
+    background: transparent;
+    border: 0;
+    border-bottom: 1px dashed currentColor;
+    font: inherit;
+}
+
+.ProfileLink:hover {
+    color: #b0e0ff;
+}
+
+#S8-Profile {
+    margin-left: auto;
+}
+
+/* --== Mobile ==-- */
+@media (max-width: 800px) {
+    #S9-Main {
+        width: 100%;
+        height: 100%;
+        padding: 72px 10px 10px;
+        border-radius: 0;
+        overflow-y: auto;
+    }
+
+    #S9-Stats {
+        grid-template-columns: repeat(2, 1fr);
+    }
+
+    #S9-Planets {
+        flex: none;
+        overflow: visible;
+        grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+    }
+
+    .S9-Stat dd {
+        font-size: 18px;
+    }
+}

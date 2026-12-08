@@ -164,6 +164,67 @@ let listPosters = async (env) => {
     return json({ posters: results });
 };
 
+// -= Profile =-
+let topValue = (planets, field) => {
+    let counts = {};
+    planets.forEach(p => {
+        if (["Unknown", "None"].includes(p[field])) return;
+        counts[p[field]] = (counts[p[field]] ?? 0) + 1;
+    });
+    let top = Object.entries(counts).sort((a, b) => b[1] - a[1])[0];
+    return top ? top[0] : null;
+};
+
+let getProfile = async (env, rawName) => {
+    let name = rawName.trim();
+    if (!name || name.length > 40) return fail("Profile not found", 404);
+
+    let [planetRows, account] = await Promise.all([
+        env.DB.prepare(`SELECT ${PLANET_COLUMNS}, ${LIKES_COLUMN} FROM planets WHERE poster = ? AND hidden = 0 ORDER BY id DESC`).bind(name).all(),
+        env.DB.prepare("SELECT name, created_at FROM accounts WHERE name = ?").bind(name).first()
+    ]);
+    let planets = planetRows.results;
+    if (!planets.length && !account) return fail("Profile not found", 404);
+
+    let rank = null;
+    let comments = 0;
+    if (planets.length) {
+        let counted = await env.DB.prepare(
+            "SELECT COUNT(*) AS count FROM comments WHERE hidden = 0 AND planet_id IN (SELECT id FROM planets WHERE poster = ? AND hidden = 0)"
+        ).bind(name).first();
+        comments = counted.count;
+        let ahead = await env.DB.prepare(
+            "SELECT COUNT(*) AS count FROM (SELECT poster FROM planets WHERE hidden = 0 GROUP BY poster HAVING COUNT(*) > ?)"
+        ).bind(planets.length).first();
+        rank = ahead.count + 1;
+    }
+
+    let dates = planets.map(p => p.created_at).sort();
+    let systems = new Set(planets.map(p => p.star_system).filter(s => s !== "Unknown"));
+
+    return json({
+        profile: {
+            name: account?.name ?? planets[0].poster,
+            member: Boolean(account),
+            joined: account?.created_at ?? dates[0] ?? null,
+            stats: {
+                planets: planets.length,
+                galaxies: new Set(planets.map(p => p.galaxy)).size,
+                systems: systems.size,
+                rank,
+                likes: planets.reduce((sum, p) => sum + p.likes, 0),
+                comments,
+                first_post: dates[0] ?? null,
+                last_post: dates[dates.length - 1] ?? null,
+                top_galaxy: topValue(planets, "galaxy"),
+                top_biome: topValue(planets, "biome_type"),
+                top_race: topValue(planets, "lifeform")
+            }
+        },
+        planets
+    });
+};
+
 // -= Planet Of The Week =-
 let getFeatured = async (env) => {
     let start = weekStart();
@@ -427,6 +488,7 @@ let planetPage = async (request, env, id) => {
 let handleApi = async (request, env, path) => {
     let method = request.method;
     let planetMatch = path.match(/^\/api\/planets\/(\d+)$/);
+    let profileMatch = path.match(/^\/api\/profiles\/([^/]+)$/);
     let likeMatch = path.match(/^\/api\/planets\/(\d+)\/like$/);
     let commentsMatch = path.match(/^\/api\/planets\/(\d+)\/comments$/);
     let commentMatch = path.match(/^\/api\/comments\/(\d+)$/);
@@ -441,6 +503,11 @@ let handleApi = async (request, env, path) => {
     if (path === "/api/featured" && method === "PUT") return setFeatured(request, env);
     if (path === "/api/featured" && method === "DELETE") return clearFeatured(request, env);
     if (path === "/api/me" && method === "GET") return getMe(request, env);
+    if (profileMatch && method === "GET") {
+        let name;
+        try { name = decodeURIComponent(profileMatch[1]); } catch { return fail("Profile not found", 404); }
+        return getProfile(env, name);
+    }
     if (path === "/api/likes" && method === "GET") return listLikes(request, env);
     if (likeMatch && method === "PUT") return setLike(request, env, Number(likeMatch[1]), true);
     if (likeMatch && method === "DELETE") return setLike(request, env, Number(likeMatch[1]), false);

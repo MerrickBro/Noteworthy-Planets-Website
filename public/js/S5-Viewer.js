@@ -72,7 +72,7 @@ let showPlanet = (index, direction = 0) => {
     setText("S5-System", planet.star_system === "Unknown" ? "Unknown System" : planet.star_system);
     setText("S5-Galaxy", planet.galaxy);
     setText("S5-Description", description);
-    setText("S5-Poster", "Posted By: " + planet.poster);
+    setText("S5-Poster", planet.poster);
     fillGlyphs(document.getElementById("S5-Glyphs"), planet.glyphs);
 
     // -= Info =-

@@ -132,7 +132,7 @@ let startApp = () => {
         playTrack(randomIndex);
     }
     if (SharedPlanetId) Data.ready.then(() => openPlanet(SharedPlanetId));
-    else switchScreen("S2");
+    else switchScreen(typeof startScreen === "function" ? startScreen() : "S2");
 };
 
 let startOnKey = (e) => {
