@@ -1,0 +1,117 @@
+/* --== Comments ==-- */
+#S6-Comments {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 12px;
+    background-color: #00000066;
+    border: 1px solid #b0e0ff44;
+    border-radius: 8px;
+}
+
+#S6-Comments h3 {
+    margin: 0;
+    font-size: 22px;
+    font-weight: normal;
+    color: #b0e0ff;
+}
+
+#S6-Comments > p {
+    margin: 0;
+}
+
+#S6-CommentList {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+#S6-CommentList:empty {
+    display: none;
+}
+
+.S6-Comment {
+    padding: 8px 12px;
+    border-left: 3px solid #b0e0ff88;
+    background-color: #00000055;
+    border-radius: 6px;
+}
+
+.S6-CommentHead {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+}
+
+.S6-CommentHead b {
+    font-weight: normal;
+    color: #b0e0ff;
+}
+
+.S6-CommentHead span {
+    font-size: 14px;
+}
+
+.S6-Comment p {
+    margin: 4px 0 0;
+    font-family: 'NMSFuturaProBook', sans-serif;
+    font-size: 17px;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.S6-CommentDelete {
+    margin-left: auto;
+    padding: 2px 8px;
+    color: #ffb0b0;
+    background: transparent;
+    border: 1px solid #ffb0b066;
+    border-radius: 6px;
+    font-size: 13px;
+}
+
+.S6-CommentDelete:hover {
+    background-color: #ffb0b022;
+}
+
+/* --== Form ==-- */
+#S6-CommentForm {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+#S6-CommentForm input,
+#S6-CommentForm textarea {
+    width: 100%;
+    padding: 8px 10px;
+}
+
+#S6-CommentForm textarea {
+    resize: vertical;
+    font-family: 'NMSFuturaProBook', sans-serif;
+}
+
+#S6-CommentFooter {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 12px;
+}
+
+#S6-CommentStatus {
+    flex: 1;
+    margin: 0;
+    font-size: 15px;
+}
+
+.S6-CommentError {
+    color: #ffb0b0;
+}
+
+#S6-CommentSignIn {
+    align-self: flex-start;
+}

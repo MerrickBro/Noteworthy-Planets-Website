@@ -99,6 +99,7 @@ let showPlanet = (index, direction = 0) => {
     fillGlyphs(document.getElementById("S6-Glyphs"), planet.glyphs);
 
     document.querySelectorAll(".PlanetCounter").forEach(c => c.textContent = counter);
+    if (isScreen("S6") && typeof loadComments === "function") loadComments(planet.id);
     if (direction && total > 1) animatePlanetChange(direction);
 };
 
