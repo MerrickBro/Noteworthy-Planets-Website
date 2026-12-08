@@ -122,6 +122,60 @@ let listPosters = async (env) => {
     return json({ posters: results });
 };
 
+// -= Profile =-
+let topValue = (planets, field) => {
+    let counts = {};
+    planets.forEach(p => {
+        if (["Unknown", "None"].includes(p[field])) return;
+        counts[p[field]] = (counts[p[field]] ?? 0) + 1;
+    });
+    let top = Object.entries(counts).sort((a, b) => b[1] - a[1])[0];
+    return top ? top[0] : null;
+};
+
+let getProfile = async (env, rawName) => {
+    let name = rawName.trim();
+    if (!name || name.length > 40) return fail("Profile not found", 404);
+
+    let [planetRows, account] = await Promise.all([
+        env.DB.prepare(`SELECT ${PLANET_COLUMNS} FROM planets WHERE poster = ? AND hidden = 0 ORDER BY id DESC`).bind(name).all(),
+        env.DB.prepare("SELECT name, created_at FROM accounts WHERE name = ?").bind(name).first()
+    ]);
+    let planets = planetRows.results;
+    if (!planets.length && !account) return fail("Profile not found", 404);
+
+    let rank = null;
+    if (planets.length) {
+        let ahead = await env.DB.prepare(
+            "SELECT COUNT(*) AS count FROM (SELECT poster FROM planets WHERE hidden = 0 GROUP BY poster HAVING COUNT(*) > ?)"
+        ).bind(planets.length).first();
+        rank = ahead.count + 1;
+    }
+
+    let dates = planets.map(p => p.created_at).sort();
+    let systems = new Set(planets.map(p => p.star_system).filter(s => s !== "Unknown"));
+
+    return json({
+        profile: {
+            name: account?.name ?? planets[0].poster,
+            member: Boolean(account),
+            joined: account?.created_at ?? dates[0] ?? null,
+            stats: {
+                planets: planets.length,
+                galaxies: new Set(planets.map(p => p.galaxy)).size,
+                systems: systems.size,
+                rank,
+                first_post: dates[0] ?? null,
+                last_post: dates[dates.length - 1] ?? null,
+                top_galaxy: topValue(planets, "galaxy"),
+                top_biome: topValue(planets, "biome_type"),
+                top_race: topValue(planets, "lifeform")
+            }
+        },
+        planets
+    });
+};
+
 // -= Me =-
 let getMe = async (request, env) => {
     let user = await getUser(request, env);
@@ -192,11 +246,17 @@ let hidePlanet = async (request, env, id) => {
 let handleApi = async (request, env, path) => {
     let method = request.method;
     let planetMatch = path.match(/^\/api\/planets\/(\d+)$/);
+    let profileMatch = path.match(/^\/api\/profiles\/([^/]+)$/);
 
     if (path === "/api/planets" && method === "GET") return listPlanets(env);
     if (path === "/api/planets" && method === "POST") return createPlanet(request, env);
     if (path === "/api/posters" && method === "GET") return listPosters(env);
     if (path === "/api/me" && method === "GET") return getMe(request, env);
+    if (profileMatch && method === "GET") {
+        let name;
+        try { name = decodeURIComponent(profileMatch[1]); } catch { return fail("Profile not found", 404); }
+        return getProfile(env, name);
+    }
     if (planetMatch && method === "GET") return getPlanet(env, Number(planetMatch[1]));
     if (planetMatch && method === "DELETE") return hidePlanet(request, env, Number(planetMatch[1]));
 

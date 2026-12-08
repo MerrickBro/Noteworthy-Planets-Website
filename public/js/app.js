@@ -116,7 +116,7 @@ window.addEventListener("click", () => {
         let randomIndex = Math.floor(Math.random() * tracks.length);
         playTrack(randomIndex);
     }
-    switchScreen("S2")
+    switchScreen(typeof startScreen === "function" ? startScreen() : "S2");
 }, { once: true });
 
 document.getElementById("S1-LoadingText").textContent = "Ready.";

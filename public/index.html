@@ -13,6 +13,7 @@
         <link rel="stylesheet" href="css/S6-PlanetInfo.css">
         <link rel="stylesheet" href="css/S7-Search.css">
         <link rel="stylesheet" href="css/S8-Post.css">
+        <link rel="stylesheet" href="css/S9-Profile.css">
         <link rel="icon" type="image/x-icon" href="assets/favicon.ico">
         <link
             rel="icon"
@@ -223,7 +224,7 @@
             </div>
             <div id="S5-Footer" class="PlanetCard">
                 <p id="S5-Description" class="PlanetDescription"></p>
-                <p id="S5-Poster" class="PlanetMuted"></p>
+                <p class="PlanetMuted">Posted By: <button id="S5-Poster" class="ProfileLink"></button></p>
                 <div class="PlanetNav">
                     <button class="PlanetNavButton PlanetPrev" aria-label="Previous planet">&lt;</button>
                     <span class="PlanetCounter"></span>
@@ -258,7 +259,7 @@
                         <div class="S6-Row"><span>Economy</span><b id="S6-Economy"></b></div>
                         <div class="S6-Row"><span>Race</span><b id="S6-Race"></b></div>
                         <div class="S6-Row"><span>Hazard</span><b id="S6-HazardName"></b></div>
-                        <div class="S6-Row"><span>Posted By</span><b id="S6-Poster"></b></div>
+                        <div class="S6-Row"><span>Posted By</span><b><button id="S6-Poster" class="ProfileLink"></button></b></div>
                         <div class="S6-Row">
                             <span>Portal Address</span>
                             <div id="S6-Glyphs" class="PlanetGlyphs"></div>
@@ -335,6 +336,7 @@
                 <h2 class="ScreenTitle">Post Your Planet</h2>
                 <div id="S8-AccountBar">
                     <span id="S8-AccountText"></span>
+                    <button type="button" id="S8-Profile" class="S8-SmallButton" hidden>My Profile</button>
                     <button type="button" id="S8-SignOut" class="S8-SmallButton">Sign Out</button>
                 </div>
                 <div id="S8-Columns">
@@ -428,6 +430,26 @@
             </form>
         </div>
 
+        <!--== Profile Screen ==-->
+        <div id="S9" class="inactive">
+            <button id="S9-Back" class="BackButton">
+                <img src="assets/Atlas.png" alt="Go back">
+            </button>
+            <div id="S9-Main" class="ScreenPanel">
+                <div id="S9-Header">
+                    <h2 id="S9-Name" class="ScreenTitle"></h2>
+                    <p id="S9-Joined" class="PlanetMuted"></p>
+                </div>
+                <p id="S9-Status" aria-live="polite"></p>
+                <dl id="S9-Stats"></dl>
+                <div id="S9-ListHeader">
+                    <h3>Planets</h3>
+                    <button id="S9-Share" class="S9-SmallButton">Copy Link</button>
+                </div>
+                <ol id="S9-Planets"></ol>
+            </div>
+        </div>
+
         <div id="Warp" aria-hidden="true">
             <img class="WarpGlyph" alt="">
         </div>
@@ -444,5 +466,6 @@
         <script src="js/S5-Viewer.js"></script>
         <script src="js/S7-Search.js"></script>
         <script src="js/S8-Post.js"></script>
+        <script src="js/S9-Profile.js"></script>
     </body>
 </html>
