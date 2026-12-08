@@ -1,0 +1,246 @@
+/* --== Layout ==-- */
+body {
+    min-height: 100svh;
+    padding: 20px;
+}
+
+#A-Main {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    width: min(1000px, 100%);
+    margin: 0 auto;
+    padding: 20px;
+}
+
+#A-Header {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    gap: 10px;
+}
+
+#A-Home {
+    text-decoration: none;
+}
+
+#A-Account {
+    justify-self: end;
+    color: #ffffffaa;
+}
+
+/* --== Cards ==-- */
+.A-Card {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    width: min(420px, 100%);
+    margin: 0 auto;
+}
+
+.A-Card h2 {
+    margin: 0;
+    font-weight: normal;
+}
+
+.A-Card p {
+    margin: 0;
+    font-family: 'NMSFuturaProBook', sans-serif;
+}
+
+.A-Field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.A-Field input {
+    padding: 8px;
+}
+
+.A-Row {
+    display: flex;
+    gap: 10px;
+}
+
+.A-Status {
+    min-height: 1.2em;
+    color: #b0e0ff;
+}
+
+/* --== Tabs ==-- */
+#A-Tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    border-bottom: 2px solid #b0e0ff;
+    padding-bottom: 8px;
+}
+
+.A-Tab {
+    padding: 8px 16px;
+    color: white;
+    background: transparent;
+    border: 2px solid #b0e0ff55;
+    border-radius: 8px;
+    font-size: 18px;
+}
+
+.A-Tab[aria-selected="true"] {
+    background-color: #b0e0ff33;
+    border-color: #b0e0ff;
+}
+
+.A-Tab.A-SignOut {
+    margin-left: auto;
+}
+
+#A-ReportCount {
+    color: #ffb0b0;
+}
+
+#A-Filter {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+#A-Search {
+    flex: 1;
+    max-width: 320px;
+    padding: 6px 10px;
+}
+
+/* --== List ==-- */
+#A-List {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.A-Item {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 10px;
+    background-color: #00000066;
+    border: 1px solid #ffffff33;
+    border-radius: 8px;
+}
+
+.A-Hidden {
+    opacity: 0.55;
+}
+
+.A-ThumbLink {
+    flex-shrink: 0;
+}
+
+.A-Thumb {
+    display: block;
+    width: 96px;
+    height: 64px;
+    object-fit: cover;
+    border-radius: 6px;
+}
+
+.A-Info {
+    flex: 1;
+    min-width: 0;
+}
+
+.A-Info p {
+    margin: 2px 0;
+    overflow-wrap: anywhere;
+}
+
+.A-Title {
+    font-size: 19px;
+}
+
+.A-Quote {
+    padding-left: 8px;
+    font-family: 'NMSFuturaProBook', sans-serif;
+    border-left: 3px solid #b0e0ff;
+    white-space: pre-wrap;
+}
+
+.A-Muted {
+    color: #ffffffaa;
+    font-size: 15px;
+}
+
+.A-Tag {
+    margin-left: 8px;
+    padding: 1px 8px;
+    font-size: 13px;
+    background-color: #ff606055;
+    border-radius: 10px;
+}
+
+.A-TagGood {
+    background-color: #60c0ff55;
+}
+
+.A-Actions {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.A-Actions .PlanetButton {
+    padding: 6px 14px;
+    font-size: 16px;
+}
+
+.A-Danger {
+    border-color: #ff8080;
+    background-color: #ff606022;
+}
+
+.A-Danger:hover {
+    background-color: #ff606055;
+}
+
+@media (max-width: 700px) {
+    body {
+        padding: 0;
+    }
+
+    #A-Header {
+        grid-template-columns: 1fr;
+        text-align: center;
+    }
+
+    #A-Account {
+        justify-self: center;
+    }
+
+    .A-Item {
+        flex-wrap: wrap;
+    }
+
+    .A-TagGood {
+    background-color: #60c0ff55;
+}
+
+.A-Actions {
+        flex-direction: row;
+        width: 100%;
+        justify-content: flex-end;
+    }
+}
+
+[hidden] {
+    display: none !important;
+}
+
+#A-PanelStatus:empty {
+    display: none;
+}
