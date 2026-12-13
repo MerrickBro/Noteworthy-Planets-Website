@@ -50,6 +50,82 @@ let postPlanet = async (planet) => {
 };
 
 
+// --== Pictures ==--
+const IMAGE_MAX_SIDE = 1600;
+const IMAGE_MAX_BYTES = 500 * 1024;
+const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"];
+
+// -= Shrink =-
+// Redraws the picture at up to 1600px and lowers quality until it fits under 500 KB
+let loadImageFile = (file) => new Promise((resolve, reject) => {
+    let img = new Image();
+    let url = URL.createObjectURL(file);
+    img.onload = () => {
+        URL.revokeObjectURL(url);
+        resolve(img);
+    };
+    img.onerror = () => {
+        URL.revokeObjectURL(url);
+        reject(new Error("That file could not be read as a picture"));
+    };
+    img.src = url;
+});
+
+let canvasBlob = (canvas, type, quality) => new Promise(resolve => canvas.toBlob(resolve, type, quality));
+
+let prepareImage = async (file) => {
+    if (!IMAGE_TYPES.includes(file.type)) throw new Error("Pick a JPEG, PNG, WebP or GIF picture");
+    if (file.type === "image/gif" && file.size <= IMAGE_MAX_BYTES) return file;
+
+    let img = await loadImageFile(file);
+    let scale = Math.min(1, IMAGE_MAX_SIDE / Math.max(img.naturalWidth, img.naturalHeight, 1));
+    let canvas = document.createElement("canvas");
+    for (let attempt = 0; attempt < 5; attempt++) {
+        canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
+        canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
+        let context = canvas.getContext("2d");
+        context.fillStyle = "#000";
+        context.fillRect(0, 0, canvas.width, canvas.height);
+        context.drawImage(img, 0, 0, canvas.width, canvas.height);
+        for (let quality of [0.85, 0.72, 0.6]) {
+            let blob = await canvasBlob(canvas, "image/webp", quality);
+            if (blob?.type !== "image/webp") blob = await canvasBlob(canvas, "image/jpeg", quality);
+            if (blob && blob.size <= IMAGE_MAX_BYTES) return blob;
+        }
+        scale *= 0.75;
+    }
+    throw new Error("That picture is too big, try a smaller one");
+};
+
+// -= Upload =-
+let uploadImage = async (blob) => {
+    let token = await getAccessToken();
+    if (!token) throw new Error("Sign in to upload pictures");
+    let response = await fetch("api/images", {
+        method: "POST",
+        headers: { "content-type": blob.type || "application/octet-stream", authorization: "Bearer " + token },
+        body: blob
+    });
+    let result = await response.json().catch(() => ({ error: "Server error" }));
+    if (!response.ok) throw new Error(result.error ?? "Picture upload failed");
+    return result.url;
+};
+
+// -= Change Planet Picture =-
+let changePlanetImage = async (id, image) => {
+    let token = await getAccessToken();
+    if (!token) throw new Error("Sign in to change pictures");
+    let response = await fetch("api/planets/" + id + "/image", {
+        method: "PUT",
+        headers: { "content-type": "application/json", authorization: "Bearer " + token },
+        body: JSON.stringify({ image })
+    });
+    let result = await response.json().catch(() => ({ error: "Server error" }));
+    if (!response.ok) throw new Error(result.error ?? "Could not change the picture");
+    return result.image;
+};
+
+
 // --== Refresh Feedback ==--
 // Shows "2 New Planets" then "19 Total Planets" like the old Data Fetcher
 let refreshWithFeedback = async (label, resetText) => {

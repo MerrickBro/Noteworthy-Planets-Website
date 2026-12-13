@@ -11,12 +11,17 @@ Planets are stored in Cloudflare D1 (`noteworthy-planets`) and served by `src/wo
 | `GET /api/planets` | All visible planets |
 | `GET /api/planets/:id` | One planet |
 | `POST /api/planets` | Post a planet (5 per hour per visitor) |
+| `POST /api/images` | Upload a planet picture (signed in, raw JPEG/PNG/WebP/GIF body, 500 KB max, 20 per hour). Returns `/images/:id` to use as a planet's `image` |
+| `PUT /api/planets/:id/image` | Change a planet's picture, poster's account only. Body: `{"image": "/images/12"}` or an https link |
+| `GET /images/:id` | Uploaded picture, stored in D1 |
 | `GET /api/posters` | Poster leaderboard |
 | `POST /api/planets/:id/report` | Report a planet (signed in, one report per account per planet) |
 | `/api/admin/*` | Reports, planets and comments for the admin page, signed-in admins only |
 | `GET /api/featured` | Planet of the week |
 | `PUT /api/featured` | Pick the planet of the week, admins only. Body: `{"planet_id": 13}`, optional `"week": "2026-12-14"` to schedule ahead |
 | `DELETE /api/featured` | Clear a pick, admins only. Optional `?week=2026-12-14` |
+
+Pictures can be an uploaded file or a pasted https link. The site shrinks uploads to 1600px and under 500 KB before sending. Uploads not used by a post within a day are removed, and a replaced picture is deleted.
 
 Dropdown choices live in `public/data/options.json` and the Worker only accepts values from it.
 

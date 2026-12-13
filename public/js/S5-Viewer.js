@@ -101,6 +101,7 @@ let showPlanet = (index, direction = 0) => {
 
     document.querySelectorAll(".PlanetCounter").forEach(c => c.textContent = counter);
     updateLikeButtons(planet);
+    updateImageButton(planet);
     if (isScreen("S6") && typeof loadComments === "function") loadComments(planet.id);
     preloadNeighbours();
     if (direction && total > 1) animatePlanetChange(direction);
@@ -183,6 +184,42 @@ document.getElementById("S5-Share").addEventListener("click", async (e) => {
     setTimeout(() => delete button.dataset.note, 1500);
 });
 
+
+// -= Change Picture =-
+// Shown to the poster; the Worker checks the account owns the planet
+let imageButton = document.getElementById("S6-ChangeImage");
+let planetImageFile = document.getElementById("S6-ImageFile");
+
+let updateImageButton = (planet) => {
+    let name = Auth.name?.toLowerCase();
+    imageButton.hidden = !planet || !name || planet.poster.toLowerCase() !== name;
+};
+
+imageButton.addEventListener("click", () => planetImageFile.click());
+
+planetImageFile.addEventListener("change", async () => {
+    let file = planetImageFile.files[0];
+    let planet = Data.planets[currentPlanet];
+    planetImageFile.value = "";
+    if (!file || !planet) return;
+
+    imageButton.disabled = true;
+    imageButton.textContent = "Uploading picture...";
+    try {
+        let url = await uploadImage(await prepareImage(file));
+        planet.image = await changePlanetImage(planet.id, url);
+        if (Data.planets[currentPlanet] === planet) showPlanet(currentPlanet);
+        imageButton.textContent = "Picture changed";
+    } catch (err) {
+        imageButton.textContent = err.message;
+    }
+    setTimeout(() => {
+        imageButton.disabled = false;
+        imageButton.textContent = "Change picture";
+    }, 2500);
+});
+
+onAuthChange(() => updateImageButton(Data.planets[currentPlanet]));
 
 // -= Broken Images =-
 ["S5-Image", "S6-Image", "S6-Backdrop"].forEach(id => {

@@ -7,6 +7,10 @@ const POST_WINDOW_SECONDS = 3600;
 const COMMENT_MAX = 500;
 const COMMENT_LIMIT = 10;
 const COMMENT_WINDOW_MINUTES = 10;
+const IMAGE_MAX_BYTES = 500 * 1024;
+const IMAGE_LIMIT = 20;
+const IMAGE_WINDOW_MINUTES = 60;
+const PENDING_IMAGE_HOURS = 24;
 
 const PLANET_COLUMNS = "id, name, star_system, galaxy, type, biome_type, biome, economy, economy_type, lifeform, resource1, resource2, resource3, sentinel, hazard, facts, image, poster, glyphs, created_at";
 
@@ -126,16 +130,43 @@ let validatePlanet = (body) => {
     if (!/^[0-9A-F]{12}$/.test(glyphs)) return { error: "Glyph address needs all 12 glyphs" };
     planet.glyphs = glyphs;
 
-    let image = String(body.image ?? "").trim();
+    let { image, error } = readImage(body.image);
+    if (error) return { error };
+    planet.image = image;
+
+    return { planet };
+};
+
+// -= Validate Image =-
+let storedImageId = (image) => Number(/^\/images\/(\d+)$/.exec(image ?? "")?.[1]) || null;
+
+let readImage = (value) => {
+    let image = String(value ?? "").trim();
+    if (storedImageId(image)) return { image };
     try {
         let url = new URL(image);
         if (url.protocol !== "https:" || image.length > 500) throw new Error();
     } catch {
-        return { error: "Image must be an https link" };
+        return { error: "Upload a picture or use an https image link" };
     }
-    planet.image = image;
+    return { image };
+};
 
-    return { planet };
+let sniffImage = (bytes) => {
+    let starts = (sig, at = 0) => sig.every((b, i) => bytes[at + i] === b);
+    let ascii = (text) => [...text].map(c => c.charCodeAt(0));
+    if (starts([0xFF, 0xD8, 0xFF])) return "image/jpeg";
+    if (starts([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A])) return "image/png";
+    if (starts(ascii("GIF87a")) || starts(ascii("GIF89a"))) return "image/gif";
+    if (starts(ascii("RIFF")) && starts(ascii("WEBP"), 8)) return "image/webp";
+    return null;
+};
+
+let ownsPendingImage = async (env, userId, imageId) => {
+    let row = await env.DB.prepare(
+        "SELECT 1 FROM planet_images WHERE id = ? AND user_id = ? AND planet_id IS NULL"
+    ).bind(imageId, userId).first();
+    return Boolean(row);
 };
 
 
@@ -307,6 +338,9 @@ let createPlanet = async (request, env) => {
     if (error) return fail(error);
     planet.user_id = user.id;
 
+    let imageId = storedImageId(planet.image);
+    if (imageId && !(await ownsPendingImage(env, user.id, imageId))) return fail("Upload the picture again");
+
     let ip = request.headers.get("cf-connecting-ip") ?? "unknown";
     let now = Math.floor(Date.now() / 1000);
 
@@ -326,10 +360,16 @@ let createPlanet = async (request, env) => {
         `INSERT INTO planets (${fields.join(", ")}) VALUES (${fields.map(() => "?").join(", ")}) RETURNING ${PLANET_COLUMNS}`
     ).bind(...fields.map(f => planet[f])).first();
 
-    await env.DB.batch([
+    let writes = [
         env.DB.prepare("INSERT INTO post_log (ip, created_at) VALUES (?, ?)").bind(ip, now),
         env.DB.prepare("DELETE FROM post_log WHERE created_at < ?").bind(now - POST_WINDOW_SECONDS)
-    ]);
+    ];
+    if (imageId) {
+        writes.push(env.DB.prepare(
+            "UPDATE planet_images SET planet_id = ? WHERE id = ? AND planet_id IS NULL"
+        ).bind(result.id, imageId));
+    }
+    await env.DB.batch(writes);
 
     return json({ planet: result }, 201);
 };
@@ -424,6 +464,95 @@ let deleteComment = async (request, env, id) => {
 };
 
 
+// --== Pictures ==--
+// -= Upload Picture =-
+// Stored unattached until a planet post or picture change claims it
+let uploadImage = async (request, env) => {
+    let user = await getUser(request, env);
+    if (!user) return fail("Sign in to upload pictures", 401);
+
+    let tooBig = () => fail("Pictures can be up to " + Math.round(IMAGE_MAX_BYTES / 1024) + " KB", 413);
+    if (Number(request.headers.get("content-length") ?? 0) > IMAGE_MAX_BYTES) return tooBig();
+    let bytes = await request.arrayBuffer();
+    if (!bytes.byteLength) return fail("No picture was sent");
+    if (bytes.byteLength > IMAGE_MAX_BYTES) return tooBig();
+
+    let mime = sniffImage(new Uint8Array(bytes, 0, Math.min(16, bytes.byteLength)));
+    if (!mime) return fail("Pictures must be JPEG, PNG, WebP or GIF", 415);
+
+    if (!(await isAdminUser(env, user.id))) {
+        let recent = await env.DB.prepare(
+            "SELECT COUNT(*) AS count FROM planet_images WHERE user_id = ? AND created_at > datetime('now', ?)"
+        ).bind(user.id, "-" + IMAGE_WINDOW_MINUTES + " minutes").first();
+        if (recent.count >= IMAGE_LIMIT) return fail("Too many pictures, try again in an hour", 429);
+    }
+
+    let [, inserted] = await env.DB.batch([
+        env.DB.prepare(
+            "DELETE FROM planet_images WHERE planet_id IS NULL AND created_at < datetime('now', ?)"
+        ).bind("-" + PENDING_IMAGE_HOURS + " hours"),
+        env.DB.prepare(
+            "INSERT INTO planet_images (user_id, mime, size, bytes) VALUES (?, ?, ?, ?) RETURNING id"
+        ).bind(user.id, mime, bytes.byteLength, bytes)
+    ]);
+    let id = inserted.results[0].id;
+    return json({ id, url: "/images/" + id }, 201);
+};
+
+// -= Change Planet Picture =-
+let setPlanetImage = async (request, env, planetId) => {
+    let user = await getUser(request, env);
+    if (!user) return fail("Sign in to change pictures", 401);
+
+    let body = await readBody(request);
+    if (!body) return fail("Invalid request");
+    let { image, error } = readImage(body.image);
+    if (error) return fail(error);
+
+    let planet = await env.DB.prepare("SELECT user_id FROM planets WHERE id = ? AND hidden = 0").bind(planetId).first();
+    if (!planet) return fail("Planet not found", 404);
+    if (!planet.user_id || planet.user_id !== user.id) return fail("Only the planet's poster can change its picture", 403);
+
+    let imageId = storedImageId(image);
+    if (imageId && !(await ownsPendingImage(env, user.id, imageId))) return fail("Upload the picture again");
+
+    let writes = [env.DB.prepare("UPDATE planets SET image = ? WHERE id = ?").bind(image, planetId)];
+    if (imageId) {
+        writes.push(env.DB.prepare(
+            "UPDATE planet_images SET planet_id = ? WHERE id = ? AND planet_id IS NULL"
+        ).bind(planetId, imageId));
+    }
+    writes.push(env.DB.prepare("DELETE FROM planet_images WHERE planet_id = ? AND id != ?").bind(planetId, imageId ?? 0));
+    await env.DB.batch(writes);
+
+    return json({ image });
+};
+
+// -= Serve Picture =-
+let serveImage = async (request, env, ctx, id) => {
+    let cache = caches.default;
+    if (request.method === "GET") {
+        let cached = await cache.match(request);
+        if (cached) return cached;
+    }
+
+    let row = await env.DB.prepare(
+        "SELECT mime, bytes FROM planet_images WHERE id = ? AND planet_id IS NOT NULL"
+    ).bind(id).first();
+    if (!row) return new Response("Not found", { status: 404, headers: { "cache-control": "no-store" } });
+
+    let response = new Response(new Uint8Array(row.bytes), {
+        headers: {
+            "content-type": row.mime,
+            "cache-control": "public, max-age=31536000, immutable",
+            "x-content-type-options": "nosniff"
+        }
+    });
+    if (request.method === "GET") ctx.waitUntil(cache.put(request, response.clone()));
+    return response;
+};
+
+
 // --== Share Previews ==--
 // -= Planet Summary =-
 let planetDescription = (planet) => {
@@ -458,11 +587,11 @@ let planetPage = async (request, env, id) => {
         "og:title": planet.name,
         "og:description": description,
         "og:url": link,
-        "og:image": planet.image,
+        "og:image": new URL(planet.image, url.origin).href,
         "og:image:alt": planet.name + ", " + planetDescription(planet),
         "twitter:title": planet.name,
         "twitter:description": description,
-        "twitter:image": planet.image,
+        "twitter:image": new URL(planet.image, url.origin).href,
         "description": description
     };
 
@@ -492,6 +621,7 @@ let handleApi = async (request, env, path) => {
     let likeMatch = path.match(/^\/api\/planets\/(\d+)\/like$/);
     let commentsMatch = path.match(/^\/api\/planets\/(\d+)\/comments$/);
     let commentMatch = path.match(/^\/api\/comments\/(\d+)$/);
+    let imageMatch = path.match(/^\/api\/planets\/(\d+)\/image$/);
 
     let adminResponse = await handleAdminApi(request, env, path);
     if (adminResponse) return adminResponse;
@@ -515,14 +645,26 @@ let handleApi = async (request, env, path) => {
     if (commentsMatch && method === "GET") return listComments(env, Number(commentsMatch[1]));
     if (commentsMatch && method === "POST") return createComment(request, env, Number(commentsMatch[1]));
     if (commentMatch && method === "DELETE") return deleteComment(request, env, Number(commentMatch[1]));
+    if (path === "/api/images" && method === "POST") return uploadImage(request, env);
+    if (imageMatch && method === "PUT") return setPlanetImage(request, env, Number(imageMatch[1]));
 
     return fail("Not found", 404);
 };
 
 export default {
-    async fetch(request, env) {
+    async fetch(request, env, ctx) {
         let path = new URL(request.url).pathname;
         let shareMatch = path.match(/^\/planet\/(\d+)\/?$/);
+        let imageMatch = path.match(/^\/images\/(\d+)$/);
+
+        if (imageMatch && (request.method === "GET" || request.method === "HEAD")) {
+            try {
+                return await serveImage(request, env, ctx, Number(imageMatch[1]));
+            } catch (e) {
+                console.error(e);
+                return new Response("Server error", { status: 500 });
+            }
+        }
 
         if (shareMatch && (request.method === "GET" || request.method === "HEAD")) {
             try {

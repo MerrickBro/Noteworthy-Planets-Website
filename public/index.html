@@ -188,9 +188,8 @@
             </div>
             <ol class="P-Box P-Steps">
                 <li>Take a screenshot in-game</li>
-                <li>Post the screenshot to <a href="https://imgur.com/upload" target="_blank" rel="noopener">Imgur</a></li>
-                <li>Right click the image and "Copy image address"</li>
-                <li>Paste the address into the image input box</li>
+                <li>Press "Upload Picture" and pick the screenshot (big pictures are shrunk to fit)</li>
+                <li>Or post it to <a href="https://imgur.com/upload" target="_blank" rel="noopener">Imgur</a>, right click the image, "Copy image address" and paste it into the link box</li>
             </ol>
         </div>
         <div id="P2" class="P-Popup P-Closed" role="dialog" aria-modal="true" aria-labelledby="P2-Title">
@@ -335,6 +334,8 @@
                     </div>
                 </div>
                 <p id="S6-Facts"></p>
+                <button id="S6-ChangeImage" class="ReportLink" hidden>Change picture</button>
+                <input id="S6-ImageFile" type="file" accept="image/jpeg,image/png,image/webp,image/gif" hidden>
                 <button id="S6-Report" class="ReportButton ReportLink">Report this planet</button>
                 <section id="S6-Comments" aria-labelledby="S6-CommentTitle">
                     <h3 id="S6-CommentTitle">Comments <span id="S6-CommentCount"></span></h3>
@@ -512,10 +513,14 @@
                                 <button type="button" id="S8-GlyphBack" class="S8-SmallButton" aria-label="Remove last glyph">Del</button>
                             </div>
                         </div>
-                        <label class="S8-Field">
-                            <span>Image Link <button type="button" class="S8-Help" onclick="openPopup(`P1`)" aria-label="Image guide">?</button></span>
-                            <input name="image" type="url" required placeholder="https://i.imgur.com/..." autocomplete="off">
-                        </label>
+                        <div class="S8-Field">
+                            <span>Picture <button type="button" class="S8-Help" onclick="openPopup(`P1`)" aria-label="Image guide">?</button></span>
+                            <div id="S8-ImageRow">
+                                <button type="button" id="S8-PickImage" class="S8-SmallButton">Upload Picture</button>
+                                <input id="S8-ImageFile" type="file" accept="image/jpeg,image/png,image/webp,image/gif" hidden>
+                                <input name="image" type="url" placeholder="Or paste an https link" autocomplete="off" aria-label="Image link">
+                            </div>
+                        </div>
                         <div id="S8-Preview"><span>Image preview</span><img alt="" hidden></div>
                         <label class="S8-Field">
                             <span>Interesting Facts (optional)</span>

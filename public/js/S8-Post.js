@@ -9,6 +9,8 @@ let glyphCode = document.getElementById("S8-GlyphCode");
 let previewBox = document.getElementById("S8-Preview");
 let postGlyphs = "";
 let postHazard = "None";
+let postImage = null;
+let imageFile = document.getElementById("S8-ImageFile");
 let lastPostedId = null;
 
 const HAZARD_ICONS = {
@@ -153,12 +155,37 @@ let setPostGlyphs = (value, updateInput = true) => {
 };
 
 
-// --== Image Preview ==--
+// --== Picture ==--
+// -= Pick File =-
+let clearPostImage = () => {
+    if (postImage) URL.revokeObjectURL(postImage.preview);
+    postImage = null;
+    imageFile.value = "";
+};
+
+let pickPostImage = async () => {
+    let file = imageFile.files[0];
+    if (!file) return;
+    showStatus("Preparing picture...");
+    try {
+        let blob = await prepareImage(file);
+        clearPostImage();
+        postImage = { blob, preview: URL.createObjectURL(blob), url: null };
+        postForm.image.value = "";
+        showStatus("Picture ready (" + Math.ceil(blob.size / 1024) + " KB)", "Success");
+    } catch (err) {
+        imageFile.value = "";
+        showStatus(err.message, "Error");
+    }
+    updatePreview();
+};
+
+// -= Preview =-
 let updatePreview = () => {
     let img = previewBox.querySelector("img");
-    let url = postForm.image.value.trim();
+    let url = postImage?.preview ?? postForm.image.value.trim();
     previewBox.classList.remove("S8-PreviewError");
-    if (!/^https:\/\/.+/.test(url)) {
+    if (!postImage && !/^https:\/\/.+/.test(url)) {
         img.hidden = true;
         return;
     }
@@ -178,7 +205,7 @@ let findProblem = () => {
         if (!postForm[field].value.trim()) return { field, message: field === "poster" ? "Pick a poster name" : "Fill in the planet name" };
     }
     if (postGlyphs.length !== 12) return { field: null, message: "Add all 12 glyphs of the portal address" };
-    if (!/^https:\/\/.+/.test(postForm.image.value.trim())) return { field: "image", message: "Add an https image link (see the ? guide)" };
+    if (!postImage && !/^https:\/\/.+/.test(postForm.image.value.trim())) return { field: "image", message: "Upload a picture or add an https image link (see the ? guide)" };
     return null;
 };
 
@@ -208,8 +235,13 @@ postForm.addEventListener("submit", async (e) => {
     planet.hazard = postHazard;
 
     uploadButton.disabled = true;
-    showStatus("Uploading...");
     try {
+        if (postImage && !postImage.url) {
+            showStatus("Uploading picture...");
+            postImage.url = await uploadImage(postImage.blob);
+        }
+        if (postImage) planet.image = postImage.url;
+        showStatus("Uploading...");
         let saved = await postPlanet(planet);
         Auth.name = saved.poster;
         updateAccountView();
@@ -228,6 +260,7 @@ postForm.addEventListener("submit", async (e) => {
 let resetPostForm = () => {
     let poster = postForm.poster.value;
     postForm.reset();
+    clearPostImage();
     postForm.poster.value = poster;
     postForm.resource2.selectedIndex = 0;
     postForm.resource3.selectedIndex = 1;
@@ -251,7 +284,12 @@ glyphCode.addEventListener("input", () => {
 });
 glyphCode.addEventListener("blur", () => glyphCode.value = formatGlyphs(postGlyphs));
 document.getElementById("S8-GlyphBack").addEventListener("click", () => setPostGlyphs(postGlyphs.slice(0, -1)));
-postForm.image.addEventListener("input", updatePreview);
+postForm.image.addEventListener("input", () => {
+    if (postForm.image.value.trim()) clearPostImage();
+    updatePreview();
+});
+document.getElementById("S8-PickImage").addEventListener("click", () => imageFile.click());
+imageFile.addEventListener("change", pickPostImage);
 
 
 // --== Init ==--

@@ -312,6 +312,20 @@
 }
 
 /* --== Image ==-- */
+#S8-ImageRow {
+    display: flex;
+    gap: 8px;
+}
+
+#S8-ImageRow input {
+    flex: 1;
+}
+
+#S8-ImageRow .S8-SmallButton {
+    min-height: 42px;
+    white-space: nowrap;
+}
+
 #S8-Preview {
     display: flex;
     justify-content: center;
